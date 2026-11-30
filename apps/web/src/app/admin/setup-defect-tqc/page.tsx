@@ -101,6 +101,33 @@ export default function SetupDefectTqcPage() {
         }
     };
 
+    // The import reads the FIRST sheet only, so the data sheet must stay first and the reference sheet second.
+    const downloadTemplate = () => {
+        const sample = [
+            { 'Defect Name': 'Broken Stitching', 'CTQ Type': 'Durability' },
+            { 'Defect Name': 'Dirty Upper', 'CTQ Type': 'Appearance' },
+            { 'Defect Name': 'Sole Separation', 'CTQ Type': 'Safety' },
+        ];
+        const ws = XLSX.utils.json_to_sheet(sample, { header: ['Defect Name', 'CTQ Type'] });
+        ws['!cols'] = [{ wch: 40 }, { wch: 24 }];
+
+        const ref = XLSX.utils.aoa_to_sheet([
+            ['Valid CTQ Type'],
+            ...CTQ_TYPES.map(t => [t]),
+            [],
+            ['Catatan:'],
+            ['- Isi sheet "Defect TQC" saja; hapus baris contoh sebelum import.'],
+            ['- Kolom "Defect Name" dan "CTQ Type" wajib diisi, dan CTQ Type harus persis salah satu nilai di atas.'],
+            ['- Defect Name yang sudah ada akan diperbarui CTQ Type-nya.'],
+        ]);
+        ref['!cols'] = [{ wch: 90 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Defect TQC');
+        XLSX.utils.book_append_sheet(wb, ref, 'CTQ Types');
+        XLSX.writeFile(wb, 'SETUP_DEFECT_TQC_IMPORT_TEMPLATE.xlsx');
+    };
+
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (!file) return;
@@ -246,6 +273,10 @@ export default function SetupDefectTqcPage() {
                         onChange={handleFileUpload}
                         className="hidden"
                     />
+                    <button onClick={downloadTemplate} className="admin-btn admin-btn-secondary">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                        Download Template
+                    </button>
                     <button
                         onClick={() => fileInputRef.current?.click()}
                         disabled={uploading}
