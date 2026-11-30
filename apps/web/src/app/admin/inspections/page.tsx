@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { RqcImportButton } from '../../../features/rqc/components/RqcImportButton';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 import ColumnFilter, { ClearColumnFilters } from '../../../components/admin/ColumnFilter';
+import { SelectCheckbox } from '../../../components/admin/RowSelect';
 import TablePager from '../../../components/admin/TablePager';
 import { EMPTY_LABEL, columnFiltersParam, sortParam, type ColumnFilters, type ColumnFilterSel, type ColumnSort, type FilterOptionsResult, type SortDir, type SortKind } from '../../../lib/column-filters';
 
@@ -44,6 +46,15 @@ export default function AdminInspectionsPage() {
 
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [isDeletingBulk, setIsDeletingBulk] = useState(false);
+
+    // Models whose table is minimized (only the card header shows). Kept by model id, so a reload
+    // after a filter, a page change or a background refresh leaves each model as the user set it.
+    const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+    const toggleCollapsed = (setupModelId: string) => setCollapsed(prev => {
+        const next = new Set(prev);
+        if (next.has(setupModelId)) next.delete(setupModelId); else next.add(setupModelId);
+        return next;
+    });
 
     const debouncedModel = useDebounced(filterModel);
 
@@ -254,6 +265,10 @@ export default function AdminInspectionsPage() {
         return new Date(dateStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
     };
 
+    // One button for all models: minimize them all, or (when they all are) expand them all
+    const allCollapsed = groups.length > 0 && groups.every(g => collapsed.has(g.setupModelId));
+    const toggleAllCollapsed = () => setCollapsed(allCollapsed ? new Set() : new Set(groups.map(g => g.setupModelId)));
+
     return (
         <div className="admin-page">
             {/* Title, filters and the bulk-delete bar stay at the top; only the model tables scroll */}
@@ -262,7 +277,15 @@ export default function AdminInspectionsPage() {
                     <h1 className="admin-page-title">Inspection Report</h1>
                     <p className="admin-page-subtitle">Daftar laporan inspeksi yang dikelompokkan berdasarkan Model sepatu.</p>
                 </div>
-                <RqcImportButton onImported={loadHeaders} />
+                <div className="flex flex-wrap items-center gap-2">
+                    {groups.length > 1 && (
+                        <button type="button" onClick={toggleAllCollapsed} className="admin-btn admin-btn-secondary">
+                            {allCollapsed ? <ChevronsUpDown className="w-4 h-4" aria-hidden /> : <ChevronsDownUp className="w-4 h-4" aria-hidden />}
+                            {allCollapsed ? 'Expand All' : 'Minimize All'}
+                        </button>
+                    )}
+                    <RqcImportButton onImported={loadHeaders} />
+                </div>
             </div>
 
             {/* Filters */}
@@ -326,25 +349,52 @@ export default function AdminInspectionsPage() {
                 ) : (
                     groups.map(group => {
                         const modelHeaders = group.rows;
+                        const tickedHere = modelHeaders.filter(h => selectedIds.includes(h.rqcHeaderId)).length;
+                        const isCollapsed = collapsed.has(group.setupModelId);
+                        const bodyId = `model-${group.setupModelId}-reports`;
                         return (
                         <div key={group.setupModelId} className="bg-white border border-gray-200 rounded-lg overflow-hidden shadow-sm">
-                            <div className="bg-gray-50 border-b border-gray-200 px-5 py-3 flex justify-between items-center">
-                                <h2 className="font-bold text-gray-800 text-sm tracking-wide">{group.label}</h2>
-                                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                                    {group.total} Reports
-                                </span>
+                            {/* The whole header minimizes / expands the model's table; the inner button is what the keyboard reaches (its click bubbles up) */}
+                            <div
+                                onClick={() => toggleCollapsed(group.setupModelId)}
+                                className={`bg-gray-50 px-5 py-3 flex justify-between items-center gap-3 cursor-pointer select-none hover:bg-gray-100 transition-colors ${isCollapsed ? '' : 'border-b border-gray-200'}`}
+                            >
+                                <h2 className="font-bold text-gray-800 text-sm tracking-wide min-w-0">
+                                    <button
+                                        type="button"
+                                        aria-expanded={!isCollapsed}
+                                        aria-controls={bodyId}
+                                        title={isCollapsed ? 'Expand' : 'Minimize'}
+                                        className="flex items-center gap-2 text-left max-w-full"
+                                    >
+                                        <ChevronDown className={`w-4 h-4 flex-shrink-0 text-gray-500 transition-transform ${isCollapsed ? '-rotate-90' : ''}`} aria-hidden />
+                                        <span className="truncate">{group.label}</span>
+                                    </button>
+                                </h2>
+                                <div className="flex items-center gap-2 flex-shrink-0">
+                                    {/* Ticked reports of a minimized model would otherwise be out of sight */}
+                                    {isCollapsed && tickedHere > 0 && (
+                                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">{tickedHere} dipilih</span>
+                                    )}
+                                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                                        {group.total} Reports
+                                    </span>
+                                </div>
                             </div>
 
+                            {/* Minimized: hidden, not removed, so the table keeps its page and scroll position (children below are not indented one more level to keep this diff small) */}
+                            <div id={bodyId} hidden={isCollapsed}>
                             {/* The rows scroll inside the card (never taller than 60vh); the column headers stay */}
                             <div className={`admin-table-scroll admin-table-scroll-cap transition-opacity ${pageLoading[group.setupModelId] ? 'opacity-50 pointer-events-none' : ''}`}>
                                 <table className="w-full text-sm text-left">
                                     <thead className="text-xs text-gray-500 uppercase border-b">
                                         <tr>
                                             <th className="px-5 py-3 w-4">
-                                                <input
-                                                    type="checkbox"
-                                                    className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                                    checked={modelHeaders.length > 0 && modelHeaders.every(h => selectedIds.includes(h.rqcHeaderId))}
+                                                <SelectCheckbox
+                                                    checked={modelHeaders.length > 0 && tickedHere === modelHeaders.length}
+                                                    indeterminate={tickedHere > 0 && tickedHere < modelHeaders.length}
+                                                    disabled={modelHeaders.length === 0}
+                                                    label={`Pilih semua report ${group.label} di halaman ini`}
                                                     onChange={() => toggleSelectAll(modelHeaders)}
                                                 />
                                             </th>
@@ -377,10 +427,9 @@ export default function AdminInspectionsPage() {
                                                 // CAP daily: a report with a defect above 20% is marked red
                                                 <tr key={h.rqcHeaderId} className={`transition-colors ${h.capCount > 0 ? 'bg-red-50 hover:bg-red-100 border-l-4 border-l-red-500' : 'hover:bg-gray-50'}`}>
                                                     <td className="px-5 py-3">
-                                                        <input
-                                                            type="checkbox"
-                                                            className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                                        <SelectCheckbox
                                                             checked={selectedIds.includes(h.rqcHeaderId)}
+                                                            label={`Pilih report ${formatDate(h.date)} ${h.checkingTime} ${h.po}`}
                                                             onChange={() => toggleSelect(h.rqcHeaderId)}
                                                         />
                                                     </td>
@@ -442,6 +491,7 @@ export default function AdminInspectionsPage() {
                                 disabled={!!pageLoading[group.setupModelId]}
                                 noun="report"
                             />
+                            </div>
                         </div>
                         );
                     })

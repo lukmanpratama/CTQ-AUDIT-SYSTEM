@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import ColumnFilter, { ClearColumnFilters } from '../../../components/admin/ColumnFilter';
 import SearchInput from '../../../components/admin/SearchInput';
 import TablePager, { usePagination } from '../../../components/admin/TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, responseMessage, useRowSelection } from '../../../components/admin/RowSelect';
 import { useColumnFilters } from '../../../lib/column-filters';
 
 const CTQ_TYPES = [
@@ -55,6 +56,13 @@ export default function SetupDefectTqcPage() {
     const pager = usePagination(filtered, { initialSize: 25, resetKey: [search, cf.filters, cf.sort] });
     const { pageRows, firstIndex } = pager;
 
+    // Ticked rows; a new search / filter / sort starts over, so "Hapus Terpilih" only reaches rows in the list
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [search, cf.filters, cf.sort, clearSelection]);
+    const pageIds = pageRows.map(r => String(r.setupDefectTqcId));
+
     const fetchData = async () => {
         setLoading(true);
         try {
@@ -95,6 +103,7 @@ export default function SetupDefectTqcPage() {
         try {
             const res = await fetch(`/api/tqc-setup-defect/${deleteId}`, { method: 'DELETE' });
             if (!res.ok) throw new Error('Failed to delete');
+            selection.setMany([String(deleteId)], false);
             fetchData();
         } catch (error) {
             alert(error);
@@ -126,6 +135,26 @@ export default function SetupDefectTqcPage() {
         XLSX.utils.book_append_sheet(wb, ws, 'Defect TQC');
         XLSX.utils.book_append_sheet(wb, ref, 'CTQ Types');
         XLSX.writeFile(wb, 'SETUP_DEFECT_TQC_IMPORT_TEMPLATE.xlsx');
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = selection.ids;
+        if (ids.length === 0) return;
+        if (!confirm(`Are you sure you want to delete ${ids.length} selected mapping${ids.length > 1 ? 's' : ''}? This cannot be undone.`)) return;
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(ids, async id => {
+                const res = await fetch(`/api/tqc-setup-defect/${id}`, { method: 'DELETE' });
+                return res.ok ? null : responseMessage(res, `HTTP ${res.status}`);
+            });
+            // Start over: a row that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            const failure = bulkFailureMessage(result, 'mapping');
+            if (failure) alert(failure);
+            fetchData();
+        } finally {
+            setDeletingBulk(false);
+        }
     };
 
     const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -211,6 +240,7 @@ export default function SetupDefectTqcPage() {
                 throw new Error(errJson.message || 'Failed to clear all data');
             }
             alert('All mappings have been cleared.');
+            selection.clear();
             fetchData();
         } catch (error: any) {
             alert(error.message);
@@ -305,11 +335,20 @@ export default function SetupDefectTqcPage() {
                 <SearchInput value={search} onChange={setSearch} placeholder="Cari defect name..." className="admin-toolbar-half md:max-w-[calc(50%-0.375rem)]" />
             </div>
 
+            <SelectionBar
+                count={selection.count}
+                noun="mapping"
+                deleting={deletingBulk}
+                onDelete={handleBulkDelete}
+                onClear={selection.clear}
+            />
+
             <div className="admin-table-card">
                 <div className="admin-table-scroll">
                 <table className="w-full text-sm text-left">
                     <thead className="text-xs text-gray-500 uppercase border-b">
                         <tr>
+                            <th className="px-5 py-3 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                             <th className="px-5 py-3 font-semibold w-14">No</th>
                             <th className="px-5 py-3 font-semibold"><ColumnFilter {...cf.bind('defectName', 'Defect Name (From TQC)')} /></th>
                             <th className="px-5 py-3 font-semibold"><ColumnFilter {...cf.bind('ctqType', 'CTQ Type Classification')} /></th>
@@ -319,19 +358,26 @@ export default function SetupDefectTqcPage() {
                     <tbody className="divide-y divide-gray-100">
                         {loading ? (
                             <tr>
-                                <td colSpan={4} className="px-5 py-12 text-center text-gray-400 font-medium">Loading mappings...</td>
+                                <td colSpan={5} className="px-5 py-12 text-center text-gray-400 font-medium">Loading mappings...</td>
                             </tr>
                         ) : data.length === 0 ? (
                             <tr>
-                                <td colSpan={4} className="px-5 py-12 text-center text-gray-500">No defect mappings defined yet.</td>
+                                <td colSpan={5} className="px-5 py-12 text-center text-gray-500">No defect mappings defined yet.</td>
                             </tr>
                         ) : filtered.length === 0 ? (
                             <tr>
-                                <td colSpan={4} className="px-5 py-12 text-center text-gray-500">No mappings match the search / filter.</td>
+                                <td colSpan={5} className="px-5 py-12 text-center text-gray-500">No mappings match the search / filter.</td>
                             </tr>
                         ) : (
                             pageRows.map((item, i) => (
-                                <tr key={item.setupDefectTqcId} className="hover:bg-gray-50">
+                                <tr key={item.setupDefectTqcId} className={selection.has(String(item.setupDefectTqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}>
+                                    <td className="px-5 py-3">
+                                        <SelectCheckbox
+                                            checked={selection.has(String(item.setupDefectTqcId))}
+                                            onChange={() => selection.toggle(String(item.setupDefectTqcId))}
+                                            label={`Pilih ${item.defectName}`}
+                                        />
+                                    </td>
                                     <td className="px-5 py-3 text-gray-400 text-xs">{firstIndex + i + 1}</td>
                                     <td className="px-5 py-3 text-gray-900 font-medium">{item.defectName}</td>
                                     <td className="px-5 py-3">

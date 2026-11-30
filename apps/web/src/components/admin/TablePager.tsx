@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
 /** "Tampilkan N data" choices of every admin table */
-export const PAGE_SIZES = [5, 10, 25, 50] as const;
+export const PAGE_SIZES = [5, 10, 25, 50, 100] as const;
 
 /**
  * Paging for a table whose rows are all loaded in the browser. `resetKey` sends the table back
@@ -44,7 +44,7 @@ const pageBtn = 'min-w-[2rem] h-8 px-2 rounded-md border text-xs font-medium tra
 const navBtn = `${pageBtn} bg-white border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed`;
 
 /**
- * Footer under a table: "Tampilkan [5 | 10 | 25 | 50] data", the range shown and Prev / page numbers / Next.
+ * Footer under a table: "Tampilkan [5 | 10 | 25 | 50 | 100] data", the range shown and Prev / page numbers / Next.
  * Controlled, so it serves both the tables paged in the browser (usePagination) and the ones the
  * server pages.
  */

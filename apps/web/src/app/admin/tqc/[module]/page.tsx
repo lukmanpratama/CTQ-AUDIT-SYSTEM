@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx';
 import { useDataRefresh } from '../../../../lib/use-data-refresh';
 import ColumnFilter, { ClearColumnFilters } from '../../../../components/admin/ColumnFilter';
 import TablePager, { usePagination } from '../../../../components/admin/TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, useRowSelection } from '../../../../components/admin/RowSelect';
 import { useColumnFilters } from '../../../../lib/column-filters';
 
 const parseCustomDateString = (dateStr: any): string | null => {
@@ -145,6 +146,13 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
 
     // Another module starts without filters
     useEffect(() => { cf.clearAll(); }, [moduleType]);
+
+    // Ticked rows; another module or a new filter / sort starts over, so "Hapus Terpilih" only reaches rows in the list
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [moduleType, cf.filters, cf.sort, clearSelection]);
+    const pageIds = paginatedData.map(r => String(r.tqcId));
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [setupDefectNames, setSetupDefectNames] = useState<string[]>([]);
@@ -338,6 +346,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
         try {
             const response = await fetch(`/api/tqc/${id}`, { method: 'DELETE' });
             if (response.ok) {
+                selection.setMany([String(id)], false);
                 fetchData();
             } else {
                 alert('Failed to delete row.');
@@ -345,6 +354,26 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
         } catch (e) {
             console.error("Error deleting row:", e);
             alert('Error deleting row.');
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = selection.ids;
+        if (ids.length === 0) return;
+        if (!confirm(`Are you sure you want to delete ${ids.length.toLocaleString()} selected row${ids.length > 1 ? 's' : ''}? This cannot be undone.`)) return;
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(ids, async id => {
+                const response = await fetch(`/api/tqc/${id}`, { method: 'DELETE' });
+                return response.ok ? null : `HTTP ${response.status}`;
+            });
+            // Start over: a row that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            const failure = bulkFailureMessage(result, 'row');
+            if (failure) alert(failure);
+            fetchData();
+        } finally {
+            setDeletingBulk(false);
         }
     };
 
@@ -430,6 +459,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
         try {
             const response = await fetch(`/api/tqc/bulk/${moduleType}`, { method: 'DELETE' });
             if (response.ok) {
+                selection.clear();
                 fetchData();
                 cf.clearAll();
                 alert(`All ${moduleType} data has been cleared.`);
@@ -514,12 +544,21 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                 </div>
             </div>
 
+            <SelectionBar
+                count={selection.count}
+                noun="baris"
+                deleting={deletingBulk}
+                onDelete={handleBulkDelete}
+                onClear={selection.clear}
+            />
+
             <div className="admin-table-card">
                 <div className="admin-table-scroll">
                     <table className="w-full text-sm text-left whitespace-nowrap">
                         <thead className="text-xs text-gray-500 uppercase border-b">
                             {isSewingFormat ? (
                                 <tr>
+                                    <th className="px-5 py-3 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                     <th className="px-5 py-3 font-semibold">{F('date', 'Date')}</th>
                                     <th className="px-5 py-3 font-semibold">{F('building', 'Building')}</th>
                                     <th className="px-5 py-3 font-semibold">{F('cell', 'Cell')}</th>
@@ -534,6 +573,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                 </tr>
                             ) : (
                                 <tr>
+                                    <th className="px-5 py-3 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                     <th className="px-5 py-3 font-semibold">{F('date', 'Date')}</th>
                                     {moduleType === 'ASSEMBLY' && <th className="px-5 py-3 font-semibold">{F('time', 'Time')}</th>}
                                     <th className="px-5 py-3 font-semibold">
@@ -572,24 +612,27 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                         <tbody className="divide-y divide-gray-100">
                             {loading ? (
                                 <tr>
-                                    <td colSpan={14} className="px-5 py-16 text-center text-gray-400 font-medium">Loading data...</td>
+                                    <td colSpan={15} className="px-5 py-16 text-center text-gray-400 font-medium">Loading data...</td>
                                 </tr>
                             ) : data.length === 0 ? (
                                 <tr>
-                                    <td colSpan={14} className="px-5 py-16 text-center text-gray-500">
+                                    <td colSpan={15} className="px-5 py-16 text-center text-gray-500">
                                         No datatables records found for {moduleType}. Please import an Excel file.
                                     </td>
                                 </tr>
                             ) : filteredData.length === 0 ? (
                                 <tr>
-                                    <td colSpan={14} className="px-5 py-16 text-center text-gray-500">
+                                    <td colSpan={15} className="px-5 py-16 text-center text-gray-500">
                                         Tidak ada baris yang cocok dengan filter kolom.
                                     </td>
                                 </tr>
                             ) : (
                                 paginatedData.map((row) => (
                                     isSewingFormat ? (
-                                        <tr key={row.tqcId} className="hover:bg-gray-50 transition-colors">
+                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                            <td className="px-5 py-3">
+                                                <SelectCheckbox checked={selection.has(String(row.tqcId))} onChange={() => selection.toggle(String(row.tqcId))} label="Pilih baris" />
+                                            </td>
                                             <td className="px-5 py-3 text-gray-900 font-medium">{formatDateForDisplay(row.date)}</td>
                                             <td className="px-5 py-3 text-gray-600">{row.building || '-'}</td>
                                             <td className="px-5 py-3 text-gray-600">{row.cell || '-'}</td>
@@ -611,7 +654,10 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                             </td>
                                         </tr>
                                     ) : (
-                                        <tr key={row.tqcId} className="hover:bg-gray-50 transition-colors">
+                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                            <td className="px-5 py-3">
+                                                <SelectCheckbox checked={selection.has(String(row.tqcId))} onChange={() => selection.toggle(String(row.tqcId))} label="Pilih baris" />
+                                            </td>
                                             <td className="px-5 py-3 text-gray-900 font-medium">{formatDateForDisplay(row.date)}</td>
                                             {moduleType === 'ASSEMBLY' && <td className="px-5 py-3 text-gray-600">{row.time}</td>}
                                             <td className="px-5 py-3 text-gray-600">{row.building} <span className="text-gray-400 mx-1">/</span> {row.cell}</td>
