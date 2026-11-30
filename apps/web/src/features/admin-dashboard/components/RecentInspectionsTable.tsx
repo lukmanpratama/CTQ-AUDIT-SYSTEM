@@ -122,7 +122,7 @@ export function RecentInspectionsTable({ data }: { data?: any[] }) {
 
             {/* Detail Modal */}
             {selectedRow && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm" onClick={() => setSelectedRow(null)}>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-700/50 backdrop-blur-sm" onClick={() => setSelectedRow(null)}>
                     <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
                         {/* Modal Header */}
                         <div className="p-5 border-b border-gray-100 flex items-center justify-between">
@@ -257,7 +257,7 @@ export function RecentInspectionsTable({ data }: { data?: any[] }) {
                         <div className="p-4 border-t border-gray-100 bg-gray-50">
                             <button
                                 onClick={() => setSelectedRow(null)}
-                                className="w-full py-2.5 bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition-colors text-sm"
+                                className="w-full py-2.5 bg-navy-700 text-white font-bold rounded-xl hover:bg-navy-600 transition-colors text-sm"
                             >
                                 Tutup
                             </button>

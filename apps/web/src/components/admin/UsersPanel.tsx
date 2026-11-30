@@ -179,7 +179,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                 <div className="basis-full flex items-center gap-3">
                     <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Cari user (NIK / nama)..." className="flex-1 min-w-0" />
                     {isFiltered && (
-                        <button onClick={() => { setSearchQuery(''); cf.clearAll(); }} className="inline-flex items-center gap-1 h-9 flex-shrink-0 text-[11px] text-blue-600 hover:text-blue-800 hover:underline font-medium">
+                        <button onClick={() => { setSearchQuery(''); cf.clearAll(); }} className="inline-flex items-center gap-1 h-9 flex-shrink-0 text-[11px] text-navy-600 hover:text-navy-800 hover:underline font-medium">
                             <RotateCcw className="w-3 h-3" />
                             Reset
                         </button>
@@ -211,7 +211,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {pager.pageRows.map(u => (
-                                <tr key={u.nik} className={`transition-colors group ${editingNik === u.nik ? 'bg-blue-50/40' : selection.has(String(u.nik)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                <tr key={u.nik} className={`transition-colors group ${editingNik === u.nik ? 'bg-navy-50/40' : selection.has(String(u.nik)) ? 'bg-navy-50/50' : 'hover:bg-gray-50/80'}`}>
                                     <td className="py-2.5 px-4">
                                         <SelectCheckbox
                                             checked={selection.has(String(u.nik))}
@@ -235,7 +235,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                                     </td>
                                     <td className="py-2.5 px-4 text-right">
                                         <div className="inline-flex gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
-                                            <button onClick={() => startEdit(u)} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-blue-700 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded transition-colors">
+                                            <button onClick={() => startEdit(u)} className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-navy-700 hover:bg-navy-50 border border-transparent hover:border-navy-200 rounded transition-colors">
                                                 <Edit2 className="w-3 h-3" />
                                                 Edit
                                             </button>

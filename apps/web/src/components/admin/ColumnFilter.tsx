@@ -189,7 +189,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
             type="button"
             onClick={() => sortBy(dir)}
             aria-pressed={sort === dir}
-            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left ${sort === dir ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-100'}`}
+            className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-left ${sort === dir ? 'bg-navy-50 text-navy-700 font-semibold' : 'text-gray-700 hover:bg-gray-100'}`}
         >
             <Icon className="w-3.5 h-3.5 flex-shrink-0" />
             {label}
@@ -222,7 +222,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
                         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }}
                         placeholder="Cari"
                         aria-label={`Cari nilai ${title}`}
-                        className="w-full border border-gray-300 rounded-md pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:border-gray-900 focus:ring-1 focus:ring-gray-900"
+                        className="w-full border border-gray-300 rounded-md pl-8 pr-2 py-1.5 text-xs focus:outline-none focus:border-navy-700 focus:ring-1 focus:ring-navy-700"
                     />
                 </div>
             </div>
@@ -272,7 +272,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
                         type="button"
                         onClick={apply}
                         disabled={next === 'none' || loading}
-                        className="px-4 py-1.5 rounded-md text-xs font-semibold text-white bg-gray-900 hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="px-4 py-1.5 rounded-md text-xs font-semibold text-white bg-navy-700 hover:bg-navy-600 disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                         OK
                     </button>
@@ -295,7 +295,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
         <>
             <span
                 ref={buttonRef}
-                className={`inline-flex items-center gap-0.5 whitespace-nowrap [text-transform:inherit] [letter-spacing:inherit] ${active || sort ? 'text-blue-700' : ''}`}
+                className={`inline-flex items-center gap-0.5 whitespace-nowrap [text-transform:inherit] [letter-spacing:inherit] ${active || sort ? 'text-navy-700' : ''}`}
             >
                 {!iconOnly && (
                     <span onClick={togglePanel} className={`cursor-pointer select-none pr-0.5 ${active || sort ? '' : 'hover:text-gray-900'}`}>{title}</span>
@@ -306,7 +306,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
                         onClick={cycleSort}
                         aria-label={`Urutkan ${title}${sortState ? `, ${sortState}` : ''}`}
                         title={sort === 'asc' ? `${title}: naik (klik untuk turun)` : sort === 'desc' ? `${title}: turun (klik untuk hapus urutan)` : `Urutkan ${title}`}
-                        className={`${iconBtn} ${sort ? 'bg-blue-100 text-blue-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
+                        className={`${iconBtn} ${sort ? 'bg-navy-100 text-navy-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
                     >
                         {sort === 'asc' ? <ArrowUp className="w-3.5 h-3.5" aria-hidden /> : sort === 'desc' ? <ArrowDown className="w-3.5 h-3.5" aria-hidden /> : <ArrowUpDown className="w-3.5 h-3.5" aria-hidden />}
                     </button>
@@ -318,7 +318,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
                     aria-expanded={open}
                     aria-label={`Filter ${title}${active ? ', filter aktif' : ''}`}
                     title={active ? `${title}: filter aktif` : `Filter ${title}`}
-                    className={`${iconBtn} ${active ? 'bg-blue-100 text-blue-700' : open ? 'bg-gray-200 text-gray-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
+                    className={`${iconBtn} ${active ? 'bg-navy-100 text-navy-700' : open ? 'bg-gray-200 text-gray-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
                 >
                     <Filter className={`w-3.5 h-3.5 ${active ? 'fill-current' : ''}`} aria-hidden />
                 </button>
@@ -335,7 +335,7 @@ export function ClearColumnFilters({ count, onClear }: { count: number; onClear:
         <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600 hover:text-blue-800 hover:underline"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-navy-600 hover:text-navy-800 hover:underline"
         >
             <FilterX className="w-3 h-3" />
             Hapus filter kolom ({count})

@@ -270,7 +270,7 @@ export function RqcImportButton({ onImported }: { onImported?: () => void }) {
 
                             {s.models.length > 0 && <p className="text-gray-600"><span className="font-medium text-gray-800">Model:</span> {s.models.join(', ')}</p>}
                             {(s.factoriesToCreate.length > 0 || s.setupDefectsToAdd.length > 0) && (
-                                <div className="rounded-lg bg-blue-50 border border-blue-100 px-3 py-2 text-xs text-blue-900 space-y-1">
+                                <div className="rounded-lg bg-navy-50 border border-navy-100 px-3 py-2 text-xs text-navy-900 space-y-1">
                                     {s.factoriesToCreate.length > 0 && <p>Factory baru akan dibuat: <span className="font-semibold">{s.factoriesToCreate.join(', ')}</span></p>}
                                     {s.setupDefectsToAdd.length > 0 && <p>Defect akan ditambahkan ke Setup CTQ: <span className="font-semibold">{s.setupDefectsToAdd.join('; ')}</span></p>}
                                 </div>
@@ -306,7 +306,7 @@ export function RqcImportButton({ onImported }: { onImported?: () => void }) {
                                 {hasErrors ? 'Tutup' : 'Batal'}
                             </button>
                             {!hasErrors && s.auditsToCreate > 0 && (
-                                <button onClick={() => runImport(rows, true)} disabled={busy === 'apply'} className="px-4 py-2 text-sm font-medium text-white bg-gray-900 rounded-md hover:bg-gray-800 disabled:opacity-50">
+                                <button onClick={() => runImport(rows, true)} disabled={busy === 'apply'} className="px-4 py-2 text-sm font-medium text-white bg-navy-700 rounded-md hover:bg-navy-600 disabled:opacity-50">
                                     {busy === 'apply' ? 'Menyimpan...' : `Import ${s.auditsToCreate} Audit`}
                                 </button>
                             )}

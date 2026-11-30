@@ -288,7 +288,7 @@ export default function PoModelPicker({ models, onCreated }: { models: any[]; on
                         </p>
                         {freeArticles.length > 1 && (
                             <div className="flex items-center gap-2 text-[11px]">
-                                <button type="button" onClick={() => setChecked(new Set(freeArticles.map(a => a.article)))} className="text-blue-600 hover:underline">Pilih semua</button>
+                                <button type="button" onClick={() => setChecked(new Set(freeArticles.map(a => a.article)))} className="text-navy-600 hover:underline">Pilih semua</button>
                                 <button type="button" onClick={() => setChecked(new Set())} className="text-gray-500 hover:underline">Kosongkan</button>
                             </div>
                         )}
@@ -310,7 +310,7 @@ export default function PoModelPicker({ models, onCreated }: { models: any[]; on
                                             className={`inline-flex items-center gap-1.5 px-2 py-1 rounded border text-xs font-mono ${owner
                                                 ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
                                                 : isChecked
-                                                    ? 'border-gray-900 bg-white text-gray-900 cursor-pointer'
+                                                    ? 'border-navy-700 bg-white text-gray-900 cursor-pointer'
                                                     : 'border-gray-200 bg-white text-gray-500 cursor-pointer hover:border-gray-400'}`}
                                         >
                                             <input

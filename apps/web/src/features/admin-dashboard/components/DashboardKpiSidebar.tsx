@@ -72,10 +72,10 @@ export function DashboardKpiSidebar({
                                 router.push(`/model-dashboard/ctq-detail?modelId=${modelId}&ctqType=${encodeURIComponent(ctq.label)}`);
                             }
                         }}
-                        className="flex items-stretch border border-[#FFB00F] rounded overflow-hidden shadow-sm h-11 shrink-0 w-full hover:brightness-110 active:brightness-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#FFB00F]/50"
+                        className="flex items-stretch border border-gold-500 rounded overflow-hidden shadow-sm h-11 shrink-0 w-full hover:brightness-110 active:brightness-95 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-500/50"
                         title="View CTQ Details"
                     >
-                        <div className="bg-[#FFB00F] w-full text-white font-black flex items-center justify-center uppercase tracking-wider text-sm shadow-inner text-center px-1">
+                        <div className="bg-gold-500 w-full text-navy-700 font-black flex items-center justify-center uppercase tracking-wider text-sm shadow-inner text-center px-1">
                             {ctq.label}
                         </div>
                     </button>
@@ -137,7 +137,7 @@ export function DashboardKpiSidebar({
                         className="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col cursor-default"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className="bg-[#2482E4] px-4 py-3">
+                        <div className="bg-navy-700 px-4 py-3">
                             <h3 className="text-white font-bold text-sm tracking-wide text-center">TOTAL PASS RATE BREAKDOWN</h3>
                         </div>
 
@@ -151,8 +151,8 @@ export function DashboardKpiSidebar({
                                 </div>
                                 <div className="space-y-3">
                                     <MiniDonutRow label="OVERALL PASS RATE" value={displayedPassRate} color="#02C054" />
-                                    <MiniDonutRow label="PASS RATE RQC" value={passRateRqc} color="#2482E4" />
-                                    <MiniDonutRow label="PASS RATE TQC" value={passRateTqc} color="#0EA5E9" />
+                                    <MiniDonutRow label="PASS RATE RQC" value={passRateRqc} color="#0E2947" />
+                                    <MiniDonutRow label="PASS RATE TQC" value={passRateTqc} color="#34608F" />
                                 </div>
                             </div>
 
@@ -165,7 +165,7 @@ export function DashboardKpiSidebar({
                                 </div>
                                 <div className="space-y-3">
                                     <MiniDonutRow label="AVG DEFECT RATE" value={avgDefectRate} color="#D9262C" maxVal={30} />
-                                    <MiniDonutRow label="DEFECT RATE RQC" value={defectRateRqc} color="#FFB00F" maxVal={30} />
+                                    <MiniDonutRow label="DEFECT RATE RQC" value={defectRateRqc} color="#F5A623" maxVal={30} />
                                     <MiniDonutRow label="DEFECT RATE TQC" value={defectRateTqc} color="#D9262C" maxVal={30} />
                                 </div>
                             </div>

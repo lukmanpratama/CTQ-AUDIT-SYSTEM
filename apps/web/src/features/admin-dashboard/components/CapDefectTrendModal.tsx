@@ -56,7 +56,7 @@ export function CapDefectTrendModal({ isOpen, onClose, modelId, startDate, endDa
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in zoom-in duration-200">
             <div className="bg-white rounded-lg shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
-                <div className="flex bg-[#111827] text-white py-3 px-5 items-center justify-between shadow-sm">
+                <div className="flex bg-navy-700 text-white py-3 px-5 items-center justify-between shadow-sm">
                     <h2 className="text-sm font-bold tracking-wider">CAP DEFECT TREND DATA</h2>
                     <button
                         onClick={onClose}
@@ -83,7 +83,7 @@ export function CapDefectTrendModal({ isOpen, onClose, modelId, startDate, endDa
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {capData.map((cap, i) => (
                                 <div key={i} className="bg-white border border-gray-200 rounded-md shadow-sm overflow-hidden flex flex-col">
-                                    <div className="bg-[#FFB00F]/10 px-3 py-2 border-b border-[#FFB00F]/30 flex justify-between items-center">
+                                    <div className="bg-gold-500/10 px-3 py-2 border-b border-gold-500/30 flex justify-between items-center">
                                         <div className="flex flex-col">
                                             <span className="text-[#B45309] font-bold text-[11px] uppercase">{cap.defectName}</span>
                                             <span className="text-gray-500 text-[10px] font-medium">{cap.areaName} › {cap.processName}</span>

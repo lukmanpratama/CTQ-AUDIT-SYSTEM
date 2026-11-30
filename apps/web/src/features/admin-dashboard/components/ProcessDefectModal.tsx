@@ -65,8 +65,8 @@ export function ProcessDefectModal({ process, onClose }: ProcessDefectModalProps
                                 <span className="font-bold text-amber-700">USP:</span>
                                 <span className={process.usp ? 'font-semibold text-gray-800' : 'italic text-gray-400'}>{process.usp || 'Not set'}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 text-xs">
-                                <span className="font-bold text-blue-700">CTQ:</span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-navy-50 border border-navy-200 px-2.5 py-0.5 text-xs">
+                                <span className="font-bold text-navy-700">CTQ:</span>
                                 <span className={process.ctq ? 'font-semibold text-gray-800' : 'italic text-gray-400'}>{process.ctq || 'Not set'}</span>
                             </span>
                         </div>

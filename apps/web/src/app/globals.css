@@ -21,8 +21,8 @@
      the <tr>'s background or a collapsed border with it. :where() keeps the specificity low, so a
      utility on a <th> (z-20 on the sticky action column, say) still wins. */
   .sticky-thead :where(thead th) {
-    @apply sticky top-0 z-10 bg-gray-50;
-    box-shadow: inset 0 -1px 0 #e5e7eb;
+    @apply sticky top-0 z-10 bg-navy-50;
+    box-shadow: inset 0 -2px 0 #F5A623;
   }
 
   /* ---- Admin table pages --------------------------------------------------------------
@@ -75,14 +75,14 @@
     max-height: 60vh;
   }
   .admin-table-scroll :where(thead th) {
-    @apply sticky top-0 z-10 bg-gray-50;
-    box-shadow: inset 0 -1px 0 #e5e7eb;
+    @apply sticky top-0 z-10 bg-navy-50;
+    box-shadow: inset 0 -2px 0 #F5A623;
   }
 
   /* Toolbar above a table, and the controls in it: one height (h-9), one text size and one set of
      colours on every admin page, so a search box, a select, a date and a button line up. */
   .admin-toolbar {
-    @apply flex flex-wrap items-end gap-3 bg-white border border-gray-200 rounded-lg shadow-sm p-3;
+    @apply flex flex-wrap items-end gap-3 bg-white border border-gray-200 border-t-2 border-t-gold-500 rounded-lg shadow-sm p-3;
   }
   /* One half of a toolbar row: the search box on the left and the add form on the right get exactly
      the same width (the two halves plus the 0.75rem gap fill the row). Wraps to full width on a
@@ -95,14 +95,14 @@
      border and focus ring as .admin-input; the select / input inside is unstyled. */
   .admin-inline-field {
     @apply flex items-center gap-2 h-9 px-3 text-sm text-gray-900 bg-white border border-gray-300 rounded-md transition-colors
-           focus-within:ring-1 focus-within:ring-gray-900 focus-within:border-gray-900;
+           focus-within:ring-1 focus-within:ring-navy-700 focus-within:border-navy-700;
   }
   .admin-field-label {
     @apply block text-xs font-semibold text-gray-600 mb-1;
   }
   .admin-input {
     @apply h-9 w-full px-3 text-sm text-gray-900 bg-white border border-gray-300 rounded-md transition-colors
-           placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900
+           placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-navy-700 focus:border-navy-700
            disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed;
   }
   .admin-btn {
@@ -110,16 +110,20 @@
            border rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
   }
   .admin-btn-primary {
-    @apply bg-gray-900 border-gray-900 text-white hover:bg-gray-800;
+    @apply bg-navy-700 border-navy-700 text-white hover:bg-navy-600 hover:border-navy-600;
   }
   .admin-btn-secondary {
-    @apply bg-white border-gray-300 text-gray-700 hover:bg-gray-50;
+    @apply bg-white border-gray-300 text-navy-700 hover:bg-navy-50 hover:border-navy-300;
+  }
+  /* Call-to-action next to a navy primary: the logo's gold with navy text */
+  .admin-btn-accent {
+    @apply bg-gold-500 border-gold-500 text-navy-700 font-semibold hover:bg-gold-400 hover:border-gold-400;
   }
   .admin-btn-danger {
     @apply bg-red-50 border-red-200 text-red-600 hover:bg-red-100 hover:border-red-300;
   }
   .admin-page-title {
-    @apply text-lg font-semibold text-gray-900;
+    @apply text-lg font-bold text-navy-700;
   }
   .admin-page-subtitle {
     @apply text-sm text-gray-500 mt-0.5;

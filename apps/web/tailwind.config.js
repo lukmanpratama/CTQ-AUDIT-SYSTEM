@@ -9,18 +9,48 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // CTQ Audit brand colors
+        // CTQ Audit brand colors, taken from the Q logo: navy ring (navy-700) and gold tail (gold-500).
+        // The inspector header / bottom nav use the same two values (#0E2947, #F5A623).
+        // navy-N replaces Tailwind's blue-N one for one in the admin and dashboard screens.
+        navy: {
+          DEFAULT: '#0E2947',
+          50:  '#F2F6FB',
+          100: '#E1EAF4',
+          200: '#C3D3E8',
+          300: '#93AECF',
+          400: '#5C80AE',
+          500: '#34608F',
+          600: '#1A3A60',
+          700: '#0E2947',
+          800: '#0B2038',
+          900: '#091E35',
+          950: '#06152A',
+        },
+        gold: {
+          DEFAULT: '#F5A623',
+          50:  '#FFF8EB',
+          100: '#FDEDC9',
+          200: '#FBDA92',
+          300: '#F9C45C',
+          400: '#F7B33A',
+          500: '#F5A623',
+          600: '#D98E0B',
+          700: '#B47109',
+          800: '#8F590B',
+          900: '#764A0E',
+        },
+        // Existing primary-* classes now follow the brand navy
         primary: {
-          50:  '#f0f9ff',
-          100: '#e0f2fe',
-          200: '#bae6fd',
-          300: '#7dd3fc',
-          400: '#38bdf8',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
-          800: '#075985',
-          900: '#0c4a6e',
+          50:  '#F2F6FB',
+          100: '#E1EAF4',
+          200: '#C3D3E8',
+          300: '#93AECF',
+          400: '#5C80AE',
+          500: '#34608F',
+          600: '#1A3A60',
+          700: '#0E2947',
+          800: '#0B2038',
+          900: '#091E35',
         },
         success: '#16a34a',
         warning: '#d97706',

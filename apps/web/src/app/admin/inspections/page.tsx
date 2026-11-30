@@ -376,7 +376,7 @@ export default function AdminInspectionsPage() {
                                     {isCollapsed && tickedHere > 0 && (
                                         <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700">{tickedHere} dipilih</span>
                                     )}
-                                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
+                                    <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-navy-100 text-navy-800">
                                         {group.total} Reports
                                     </span>
                                 </div>
@@ -461,7 +461,7 @@ export default function AdminInspectionsPage() {
                                                     </td>
                                                     <td className="px-5 py-3 text-right">
                                                         <div className="flex items-center justify-end gap-3 text-xs font-medium">
-                                                            <Link href={`/admin/inspections/${h.rqcHeaderId}`} className="text-blue-600 hover:text-blue-800 hover:underline">
+                                                            <Link href={`/admin/inspections/${h.rqcHeaderId}`} className="text-navy-600 hover:text-navy-800 hover:underline">
                                                                 View
                                                             </Link>
                                                             {/* Opens the RQC edit wizard (header → inspection → summary), returning here afterwards */}

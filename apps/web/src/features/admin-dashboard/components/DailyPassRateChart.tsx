@@ -42,13 +42,13 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
             return (
                 <div className="bg-white/90 backdrop-blur-sm p-3 border border-gray-200 text-xs shadow-lg rounded">
                     <p className="font-bold text-gray-700 mb-2">{label}</p>
-                    <p className="text-[#2482E4] font-medium flex justify-between gap-4">
+                    <p className="text-navy-700 font-medium flex justify-between gap-4">
                         <span>PASS RATE</span> <span>{passRate}%</span>
                     </p>
                     <p className="text-[#D9262C] font-medium flex justify-between gap-4">
                         <span>DEFECT RATE TQC</span> <span>{defectRate}%</span>
                     </p>
-                    <p className="text-[#FFB00F] font-medium flex justify-between gap-4">
+                    <p className="text-gold-500 font-medium flex justify-between gap-4">
                         <span>DEFECT RATE RQC</span> <span>{defectRateRqc}%</span>
                     </p>
                     <p className="text-red-400 font-medium flex justify-between gap-4">
@@ -98,7 +98,7 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
             {/* Custom Legend */}
             <div className="flex justify-center items-center gap-6 text-[10px] sm:text-xs font-semibold text-gray-600 mb-4 uppercase mt-1">
                 <div className="flex items-center gap-2">
-                    <div className="w-6 h-0.5 bg-[#2482E4]"></div>
+                    <div className="w-6 h-0.5 bg-navy-700"></div>
                     <span>PASS RATE</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -106,7 +106,7 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                     <span>DEFECT RATE TQC</span>
                 </div>
                 <div className="flex items-center gap-2">
-                    <div className="w-4 h-3 bg-[#FFB00F]"></div>
+                    <div className="w-4 h-3 bg-gold-500"></div>
                     <span>DEFECT RATE RQC</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -189,28 +189,28 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             <LabelList dataKey="defectRate" content={(props: any) => <CustomBarLabel {...props} color="#D9262C" formatter={(v: number) => v > 0 ? `${v}%` : ''} />} />
                         </Bar>
 
-                        <Bar yAxisId="right" dataKey="defectRateRqc" fill="#FFB00F" barSize={35} name="DEFECT RATE RQC">
+                        <Bar yAxisId="right" dataKey="defectRateRqc" fill="#F5A623" barSize={35} name="DEFECT RATE RQC">
                             {chartData.map((entry: any, index: number) => (
-                                <Cell key={`cell-rqc-${index}`} fill="#FFB00F" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
+                                <Cell key={`cell-rqc-${index}`} fill="#F5A623" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color="#FFB00F" formatter={(v: number) => v > 0 ? `${v}%` : ''} />} />
+                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color="#F5A623" formatter={(v: number) => v > 0 ? `${v}%` : ''} />} />
                         </Bar>
 
                         <Line
                             yAxisId="left"
                             type="monotone"
                             dataKey="passRate"
-                            stroke="#2482E4"
+                            stroke="#0E2947"
                             strokeWidth={2}
                             dot={(props: any) => {
                                 const { cx, cy, payload } = props;
                                 const faded = isFaded(payload.date);
                                 if (isNaN(cx) || isNaN(cy)) return <></>;
-                                return <circle key={`dot-${payload.date}`} cx={cx} cy={cy} r={4} fill="#2482E4" fillOpacity={faded ? 0.2 : 1} stroke="none" />;
+                                return <circle key={`dot-${payload.date}`} cx={cx} cy={cy} r={4} fill="#0E2947" fillOpacity={faded ? 0.2 : 1} stroke="none" />;
                             }}
                             activeDot={{ r: 6 }}
                         >
-                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color="#2482E4" formatter={(val: number) => `${val}%`} dyValue={0} />} />
+                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color="#0E2947" formatter={(val: number) => `${val}%`} dyValue={0} />} />
                         </Line>
 
                         <Line

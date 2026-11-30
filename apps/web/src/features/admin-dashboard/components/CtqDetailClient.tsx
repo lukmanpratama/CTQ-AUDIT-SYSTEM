@@ -48,8 +48,8 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
 
     return (
         <div className="w-full h-screen bg-white flex flex-col font-sans overflow-hidden">
-            {/* Main CTQ Header - Matching the Wireframe's dark cyan header */}
-            <div className="bg-[#19A7BA] w-full text-white text-center py-2 shrink-0">
+            {/* Main CTQ Header: brand navy with a gold underline */}
+            <div className="bg-navy-700 w-full text-white text-center py-2 shrink-0 border-b-4 border-gold-500">
                 <h1 className="text-2xl font-extrabold uppercase tracking-widest">{ctqType}</h1>
             </div>
 
@@ -57,7 +57,7 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
 
                 {/* Date Filter & CLEAR */}
                 <div className="mb-6 flex justify-start pl-2">
-                    <div className="bg-[#2482E4] p-1.5 flex gap-2 rounded items-center shadow shadow-blue-200">
+                    <div className="bg-navy-700 p-1.5 flex gap-2 rounded items-center shadow shadow-navy-200">
                         <span className="text-white text-xs font-semibold px-2">Pilih rentang tanggal:</span>
                         <input
                             type="date"
@@ -118,16 +118,16 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
 
                                         {/* USP Top Card (Orange/Gold Header) */}
                                         <div className="w-full bg-white flex flex-col pt-1 shadow-[0_2px_4px_rgba(0,0,0,0.06)] rounded-sm">
-                                            <div className="bg-[#FBAD15] text-center py-2 rounded-t-sm">
-                                                <span className="text-white font-extrabold text-[13px] tracking-wide uppercase">{usp.name}</span>
+                                            <div className="bg-gold-500 text-center py-2 rounded-t-sm">
+                                                <span className="text-navy-700 font-extrabold text-[13px] tracking-wide uppercase">{usp.name}</span>
                                             </div>
                                             <div className="flex p-3 gap-3 border-x border-b border-gray-300 rounded-b-sm">
                                                 <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
-                                                    <span className="text-[10px] text-[#2482E4] font-semibold uppercase mb-1">PASS RATE {usp.name}</span>
+                                                    <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">PASS RATE {usp.name}</span>
                                                     <span className="text-2xl font-light text-[#30AA46]">{avgPassRate.toFixed(2).replace('.', ',')}%</span>
                                                 </div>
                                                 <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
-                                                    <span className="text-[10px] text-[#2482E4] font-semibold uppercase mb-1">DEFECT RATE {usp.name}</span>
+                                                    <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">DEFECT RATE {usp.name}</span>
                                                     <span className="text-2xl font-light text-[#D23B33]">{avgDefectRate.toFixed(2).replace('.', ',')}%</span>
                                                 </div>
                                             </div>
@@ -138,7 +138,7 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
                                             {filteredAreas.map((area: any, aidx: number) => (
                                                 <div key={aidx} className="flex flex-col w-full bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
                                                     {/* Area Header */}
-                                                    <div className="bg-[#48C9DD] text-white text-center py-1.5">
+                                                    <div className="bg-navy-500 text-white text-center py-1.5">
                                                         <h2 className="font-extrabold text-sm uppercase tracking-widest">{area.areaName}</h2>
                                                     </div>
 
@@ -150,7 +150,7 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
                                                                         {proc.processName}
                                                                     </span>
                                                                     {proc.isSellingPoint && (
-                                                                        <span className="text-[10px] font-extrabold text-[#FBAD15] ml-1"> - USP</span>
+                                                                        <span className="text-[10px] font-extrabold text-gold-500 ml-1"> - USP</span>
                                                                     )}
                                                                 </div>
 
@@ -234,7 +234,7 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
             <div className="absolute bottom-6 right-6 z-50">
                 <button
                     onClick={() => router.back()}
-                    className="bg-[#4682F4] hover:bg-blue-600 outline-none text-white font-semibold flex items-center justify-center text-lg py-1.5 px-8 shadow-[0_4px_10px_rgba(36,130,228,0.4)] transition-all active:scale-95 rounded-sm"
+                    className="bg-navy-600 hover:bg-navy-600 outline-none text-white font-semibold flex items-center justify-center text-lg py-1.5 px-8 shadow-[0_4px_10px_rgba(14,41,71,0.4)] transition-all active:scale-95 rounded-sm"
                 >
                     Back
                 </button>
