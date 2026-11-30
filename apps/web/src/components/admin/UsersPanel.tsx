@@ -1,11 +1,15 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Edit2, Trash2, RotateCcw } from 'lucide-react';
 import ColumnFilter from './ColumnFilter';
 import SearchInput from './SearchInput';
 import TablePager, { usePagination } from './TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, responseMessage, useRowSelection } from './RowSelect';
 import { useColumnFilters } from '../../lib/column-filters';
+
+// The built-in administrator; the API refuses to delete it, so it cannot be ticked
+const ROOT_NIK = 'admin';
 
 // User management, shown as the "Users" tab of Master Data (it used to be its own /admin/users page).
 // The parent owns the list so the tab badge shows the user count.
@@ -20,6 +24,8 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
     const [editingNik, setEditingNik] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const formRef = useRef<HTMLDivElement>(null);
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
 
     // Header filters (the role filter used to be a separate dropdown)
     const cf = useColumnFilters(users, {
@@ -75,7 +81,32 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
         if (!res.ok) {
             const d = await res.json().catch(() => ({}));
             setError(d.message || 'Cannot delete — user has existing records.');
-        } else { onChanged(); }
+        } else {
+            selection.setMany([userNik], false);
+            onChanged();
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        const niks = selection.ids;
+        if (niks.length === 0) return;
+        if (!window.confirm(`Delete ${niks.length} selected user${niks.length > 1 ? 's' : ''}? This cannot be undone.\nUsers with existing records cannot be deleted and will stay.`)) return;
+        setError('');
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(niks, async nik => {
+                const res = await fetch(`/api/master/users/${encodeURIComponent(nik)}`, { method: 'DELETE' });
+                return res.ok ? null : responseMessage(res, 'user has existing records.');
+            });
+            // Start over: a user that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            if (editingNik && result.done.includes(editingNik)) cancelEdit();
+            const failure = bulkFailureMessage(result, 'user');
+            if (failure) setError(failure);
+            onChanged();
+        } finally {
+            setDeletingBulk(false);
+        }
     };
 
     const filtered = useMemo(() => {
@@ -89,6 +120,11 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
     const isFiltered = searchQuery.trim() !== '' || cf.activeCount > 0;
     const pager = usePagination(filtered, { initialSize: 10, resetKey: [searchQuery, cf.filters, cf.sort] });
     const inputCls = 'admin-input';
+
+    // A new search / filter / sort starts the selection over, so "Hapus Terpilih" only reaches rows in the list
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [searchQuery, cf.filters, cf.sort, clearSelection]);
+    const pageIds = pager.pageRows.filter(u => u.nik !== ROOT_NIK).map(u => String(u.nik));
 
     return (
         <div className="admin-fill">
@@ -151,12 +187,21 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                 </div>
             </div>
 
+            <SelectionBar
+                count={selection.count}
+                noun="user"
+                deleting={deletingBulk}
+                onDelete={handleBulkDelete}
+                onClear={selection.clear}
+            />
+
             {/* User table: the rows scroll, the column headers stay */}
             <div className="admin-table-card">
                 <div className="admin-table-scroll">
                     <table className="w-full text-sm min-w-[560px]">
                         <thead className="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                             <tr>
+                                <th className="text-left py-3 px-4 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                 <th className="text-left py-3 px-4 w-32"><ColumnFilter {...cf.bind('nik', 'NIK')} /></th>
                                 <th className="text-left py-3 px-4"><ColumnFilter {...cf.bind('namaUser', 'Nama')} /></th>
                                 <th className="text-left py-3 px-4 w-24"><ColumnFilter {...cf.bind('role', 'Role')} /></th>
@@ -166,7 +211,15 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                         </thead>
                         <tbody className="divide-y divide-gray-100">
                             {pager.pageRows.map(u => (
-                                <tr key={u.nik} className={`transition-colors group ${editingNik === u.nik ? 'bg-blue-50/40' : 'hover:bg-gray-50/80'}`}>
+                                <tr key={u.nik} className={`transition-colors group ${editingNik === u.nik ? 'bg-blue-50/40' : selection.has(String(u.nik)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                    <td className="py-2.5 px-4">
+                                        <SelectCheckbox
+                                            checked={selection.has(String(u.nik))}
+                                            onChange={() => selection.toggle(String(u.nik))}
+                                            disabled={u.nik === ROOT_NIK}
+                                            label={u.nik === ROOT_NIK ? `${u.nik} (administrator utama, tidak bisa dihapus)` : `Pilih ${u.namaUser}`}
+                                        />
+                                    </td>
                                     <td className="py-2.5 px-4 font-mono text-xs text-gray-500">{u.nik}</td>
                                     <td className="py-2.5 px-4 font-medium text-gray-900">{u.namaUser}</td>
                                     <td className="py-2.5 px-4">
@@ -196,7 +249,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                             ))}
                             {filtered.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="py-10 text-center text-gray-400 text-sm">
+                                    <td colSpan={6} className="py-10 text-center text-gray-400 text-sm">
                                         {users.length === 0 ? 'Belum ada user.' : 'Tidak ada user yang sesuai dengan pencarian/filter.'}
                                     </td>
                                 </tr>

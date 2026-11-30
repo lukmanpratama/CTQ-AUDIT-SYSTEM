@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 import ColumnFilter from '../../../components/admin/ColumnFilter';
 import SearchInput from '../../../components/admin/SearchInput';
 import TablePager from '../../../components/admin/TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, useRowSelection } from '../../../components/admin/RowSelect';
 import { EMPTY_LABEL, columnFiltersParam, sortParam, type ColumnFilters, type ColumnFilterSel, type ColumnSort, type FilterOptionsResult, type SortDir, type SortKind } from '../../../lib/column-filters';
 
 type Po = { po: string; article: string; model: string; destination?: string; qtyOrder: number };
@@ -30,6 +31,9 @@ export default function PoManagementPage() {
     // Sorted from a column header (the server sorts; newest PO number first without one)
     const [sort, setSort] = useState<ColumnSort>(null);
     const [total, setTotal] = useState(0);
+    // Ticked POs; they stay ticked across pages, but a new search / filter / sort starts over
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
     const [form, setForm] = useState<Partial<Po>>({});
     const [editPo, setEditPo] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -68,6 +72,9 @@ export default function PoManagementPage() {
     }, [search]);
 
     useEffect(() => { fetchPos(); }, [page, pageSize, appliedSearch, cols, sort]);
+
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [appliedSearch, cols, sort, clearSelection]);
 
     const changePageSize = (size: number) => { setPageSize(size); setPage(1); };
     const applySort = (key: string, dir: SortDir | null) => { setSort(dir ? { key, dir } : null); setPage(1); };
@@ -164,7 +171,28 @@ export default function PoManagementPage() {
         if (!confirm('Delete this PO? Existing audits linked to it may lose context.')) return;
         const res = await fetch(`/api/master/pos/${encodeURIComponent(po)}`, { method: 'DELETE' });
         if (!res.ok) alert('Cannot delete: this PO is already referenced by an Audit Session.');
+        else selection.setMany([po], false);
         fetchPos();
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = selection.ids;
+        if (ids.length === 0) return;
+        if (!confirm(`Delete ${ids.length.toLocaleString()} selected PO${ids.length > 1 ? 's' : ''}? Existing audits linked to them may lose context.\nPOs already referenced by an Audit Session cannot be deleted and will stay.`)) return;
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(ids, async po => {
+                const res = await fetch(`/api/master/pos/${encodeURIComponent(po)}`, { method: 'DELETE' });
+                return res.ok ? null : 'already referenced by an Audit Session.';
+            });
+            // Start over: a PO that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            const failure = bulkFailureMessage(result, 'PO');
+            if (failure) alert(failure);
+            fetchPos();
+        } finally {
+            setDeletingBulk(false);
+        }
     };
 
     const handleDeleteAll = async () => {
@@ -177,6 +205,7 @@ export default function PoManagementPage() {
                 alert(`Operation failed: ${data.message || 'Some POs are actively being used in reports and cannot be deleted.'}`);
             } else {
                 alert('All Purchase Orders have been cleared successfully.');
+                selection.clear();
                 if (page !== 1) setPage(1); else fetchPos();
             }
         } catch (error) {
@@ -359,11 +388,20 @@ export default function PoManagementPage() {
                     {notice && (
                         <div className="px-4 py-2 text-xs text-green-800 bg-green-50 border-b border-green-100">{notice}</div>
                     )}
+                    <SelectionBar
+                        count={selection.count}
+                        noun="PO"
+                        deleting={deletingBulk}
+                        onDelete={handleBulkDelete}
+                        onClear={selection.clear}
+                        className="!rounded-none !border-x-0 !border-t-0"
+                    />
                     {/* Table stays mounted while loading so the filter inputs keep focus */}
                     <div className="admin-table-scroll">
                         <table className="w-full text-sm">
                             <thead className="border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 <tr>
+                                    <th className="text-left px-4 py-2.5 w-10"><SelectAllCheckbox ids={displayedPos.map(p => p.po)} selection={selection} /></th>
                                     <th className="text-left px-4 py-2.5 w-32">{F('po', 'PO')}</th>
                                     <th className="text-left px-4 py-2.5">{F('article', 'Article')}</th>
                                     <th className="text-left px-4 py-2.5">{F('model', 'Model')}</th>
@@ -375,11 +413,14 @@ export default function PoManagementPage() {
                             <tbody>
                                 {loading && (
                                     <tr>
-                                        <td colSpan={6} className="px-4 py-8 text-center text-gray-400 text-sm">Loading...</td>
+                                        <td colSpan={7} className="px-4 py-8 text-center text-gray-400 text-sm">Loading...</td>
                                     </tr>
                                 )}
                                 {!loading && displayedPos.map(p => (
-                                    <tr key={p.po} className={`border-b border-gray-50 transition-colors ${editPo === p.po ? 'bg-blue-50/40' : 'hover:bg-gray-50'}`}>
+                                    <tr key={p.po} className={`border-b border-gray-50 transition-colors ${editPo === p.po ? 'bg-blue-50/40' : selection.has(p.po) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                        <td className="px-4 py-2.5">
+                                            <SelectCheckbox checked={selection.has(p.po)} onChange={() => selection.toggle(p.po)} label={`Pilih PO ${p.po}`} />
+                                        </td>
                                         <td className="px-4 py-2.5 font-mono text-xs text-gray-600">{p.po}</td>
                                         <td className="px-4 py-2.5 text-gray-700">{p.article}</td>
                                         <td className="px-4 py-2.5 text-gray-800 font-medium">{p.model}</td>
@@ -395,7 +436,7 @@ export default function PoManagementPage() {
                                 ))}
                                 {!loading && displayedPos.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="px-4 py-12 text-center text-gray-400 text-sm">
+                                        <td colSpan={7} className="px-4 py-12 text-center text-gray-400 text-sm">
                                             {hasFilters
                                                 ? 'No purchase orders match the search / filters.'
                                                 : <>No purchase orders found. Use &quot;Import Excel&quot; to upload from your datasheet.</>}

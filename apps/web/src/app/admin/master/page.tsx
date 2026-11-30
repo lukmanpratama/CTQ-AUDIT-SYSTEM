@@ -6,6 +6,7 @@ import UsersPanel from '../../../components/admin/UsersPanel';
 import ColumnFilter from '../../../components/admin/ColumnFilter';
 import SearchInput from '../../../components/admin/SearchInput';
 import TablePager, { usePagination } from '../../../components/admin/TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, responseMessage, useRowSelection } from '../../../components/admin/RowSelect';
 import { useColumnFilters } from '../../../lib/column-filters';
 
 type MasterTab = 'AREAS' | 'PROCESSES' | 'DEFECTS' | 'USERS';
@@ -20,6 +21,9 @@ export default function MasterDataPage() {
     const [newItem, setNewItem] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    // Ticked rows of the Areas / Processes / Defects list (the Users tab has its own)
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
 
     // Search & Filter state (sorting comes from the column headers)
     const [searchQuery, setSearchQuery] = useState('');
@@ -140,10 +144,33 @@ export default function MasterDataPage() {
                 const data = await res.text().then(t => t ? JSON.parse(t) : {});
                 setErrorMsg(data.message || 'Cannot delete — item is in use within CTQ configurations.');
             } else {
+                selection.setMany([String(id)], false);
                 fetchActiveData();
             }
         } catch (err: any) {
             setErrorMsg(err.message || 'Error occurred while deleting.');
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = selection.ids;
+        if (ids.length === 0) return;
+        const label = tabLabel.toLowerCase();
+        if (!window.confirm(`Delete ${ids.length} selected ${label}${ids.length > 1 ? 's' : ''}?\nWarning: Items referenced by existing CTQ configurations cannot be deleted and will stay.`)) return;
+        setErrorMsg('');
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(ids, async id => {
+                const res = await fetch(`/api/master/${activeTab.toLowerCase()}/${id}`, { method: 'DELETE' });
+                return res.ok ? null : responseMessage(res, 'item is in use within CTQ configurations.');
+            });
+            // Start over: a row that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            const failure = bulkFailureMessage(result, label);
+            if (failure) setErrorMsg(failure);
+            fetchActiveData();
+        } finally {
+            setDeletingBulk(false);
         }
     };
 
@@ -213,6 +240,11 @@ export default function MasterDataPage() {
         initialSize: 10,
         resetKey: [activeTab, searchQuery, selectedLetter, cf.filters, cf.sort],
     });
+
+    // A new tab / search / filter / sort starts the selection over, so "Hapus Terpilih" only reaches rows in the list
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [activeTab, searchQuery, selectedLetter, cf.filters, cf.sort, clearSelection]);
+    const pageIds = pager.pageRows.map(({ row }) => String(row.id));
 
     const handleResetFilter = () => {
         setSearchQuery('');
@@ -351,12 +383,21 @@ export default function MasterDataPage() {
                     </div>
                 )}
 
+                <SelectionBar
+                    count={selection.count}
+                    noun={tabLabel.toLowerCase()}
+                    deleting={deletingBulk}
+                    onDelete={handleBulkDelete}
+                    onClear={selection.clear}
+                />
+
                 {/* Master Data Table Card: the rows scroll, the column headers stay */}
                 <div className="admin-table-card">
                     <div className="admin-table-scroll">
                         <table className="w-full text-sm">
                             <thead className="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                                 <tr>
+                                    <th className="text-left py-3 px-4 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                     <th className="text-left py-3 px-4 w-24"><ColumnFilter {...cf.bind('id', 'ID')} /></th>
                                     <th className="text-left py-3 px-4"><ColumnFilter {...cf.bind('name', `Nama ${tabLabel}`)} /></th>
                                     <th className="text-right py-3 px-4 w-36">Aksi</th>
@@ -364,7 +405,14 @@ export default function MasterDataPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {pager.pageRows.map(({ row }) => (
-                                    <tr key={row.id} className="hover:bg-gray-50/80 transition-colors group">
+                                    <tr key={row.id} className={`transition-colors group ${selection.has(String(row.id)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                        <td className="py-2.5 px-4">
+                                            <SelectCheckbox
+                                                checked={selection.has(String(row.id))}
+                                                onChange={() => selection.toggle(String(row.id))}
+                                                label={`Pilih ${row.name}`}
+                                            />
+                                        </td>
                                         <td className="py-2.5 px-4 text-gray-500 font-mono text-xs">{row.id}</td>
                                         <td className="py-2.5 px-4 font-medium text-gray-900">{row.name}</td>
                                         <td className="py-2.5 px-4 text-right">
@@ -392,7 +440,7 @@ export default function MasterDataPage() {
 
                                 {filteredAndSorted.length === 0 && (
                                     <tr>
-                                        <td colSpan={3} className="py-12 text-center text-gray-400 text-sm">
+                                        <td colSpan={4} className="py-12 text-center text-gray-400 text-sm">
                                             <div className="flex flex-col items-center justify-center gap-2">
                                                 <Search className="w-8 h-8 text-gray-300 stroke-1" />
                                                 <p className="font-medium text-gray-600">Tidak ada data ditemukan</p>

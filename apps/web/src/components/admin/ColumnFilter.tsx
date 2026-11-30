@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDown, ArrowUp, ChevronDown, Filter, FilterX, Loader2, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Filter, FilterX, Loader2, Search } from 'lucide-react';
 import type { ColumnFilterSel, FilterOptionsResult, SortDir, SortKind } from '../../lib/column-filters';
 
 const PANEL_WIDTH = 264;
@@ -19,11 +19,12 @@ const SORT_LABELS: Record<SortKind, [string, string]> = {
 type Draft = { exclude: boolean; set: Set<string> };
 
 /**
- * Excel-style filter in a table header: the column name with a ▾ that opens a panel with the
- * sort buttons (A → Z / Z → A) and a list of the column's values to tick, with search,
- * (Pilih semua), Bersihkan / Batal / OK. A filtered column shows a blue funnel, a sorted one an
- * arrow. The panel is portalled to <body> (position: fixed), so neither the table's scroll box
- * nor the header's uppercase styling reaches it.
+ * Excel-style header of a table column: the column name, a sort icon (↕ — click to sort A → Z,
+ * again for Z → A, again to clear) and a funnel icon that opens a panel with the sort buttons and
+ * a list of the column's values to tick, with search, (Pilih semua), Bersihkan / Batal / OK.
+ * A filtered column shows a filled blue funnel, a sorted one a blue arrow. A column without
+ * `onSort` (a computed one) has the funnel only. The panel is portalled to <body>
+ * (position: fixed), so neither the table's scroll box nor the header's uppercase styling reaches it.
  */
 export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = null, onSort, sortKind = 'text', iconOnly = false, serverSearch = false }: {
     title: string;
@@ -36,7 +37,7 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
     /** Sorts the table by this column (null clears the sort); without it the panel has no sort buttons */
     onSort?: (dir: SortDir | null) => void;
     sortKind?: SortKind;
-    /** Only the ▾ / funnel, for a header whose label does something else */
+    /** Only the icons, for a header whose label does something else */
     iconOnly?: boolean;
     /** The server searches its values (its list stops at a limit); otherwise the loaded list is searched */
     serverSearch?: boolean;
@@ -48,7 +49,8 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
     const [loading, setLoading] = useState(false);
     const [loadError, setLoadError] = useState('');
     const [draft, setDraft] = useState<Draft>({ exclude: true, set: new Set() });
-    const buttonRef = useRef<HTMLButtonElement>(null);
+    // The whole header (name + both icons): the panel opens under it and a click inside it is not "outside"
+    const buttonRef = useRef<HTMLSpanElement>(null);
     const panelRef = useRef<HTMLDivElement>(null);
     const selectAllRef = useRef<HTMLInputElement>(null);
     const loadRef = useRef(loadOptions);
@@ -279,24 +281,48 @@ export default function ColumnFilter({ title, sel, loadOptions, onApply, sort = 
         </div>
     );
 
+    const togglePanel = () => (open ? setOpen(false) : openPanel());
+
+    // The sort icon cycles: no sort → A → Z → Z → A → no sort
+    const cycleSort = () => {
+        onSort?.(sort === null ? 'asc' : sort === 'asc' ? 'desc' : null);
+        setOpen(false);
+    };
+    const sortState = sort === 'asc' ? 'diurutkan naik' : sort === 'desc' ? 'diurutkan turun' : '';
+    const iconBtn = 'inline-flex items-center justify-center w-5 h-5 rounded flex-shrink-0 transition-colors';
+
     return (
         <>
-            <button
+            <span
                 ref={buttonRef}
-                type="button"
-                onClick={() => (open ? setOpen(false) : openPanel())}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                aria-label={iconOnly ? `Filter ${title}` : undefined}
-                title={[active ? `${title}: filter aktif` : `Filter ${title}`, sort ? (sort === 'asc' ? 'diurutkan naik' : 'diurutkan turun') : ''].filter(Boolean).join(', ')}
-                className={`group inline-flex items-center gap-1 rounded text-left whitespace-nowrap [text-transform:inherit] [letter-spacing:inherit] ${active || sort ? 'text-blue-700' : 'hover:text-gray-900'}`}
+                className={`inline-flex items-center gap-0.5 whitespace-nowrap [text-transform:inherit] [letter-spacing:inherit] ${active || sort ? 'text-blue-700' : ''}`}
             >
-                {!iconOnly && <span>{title}</span>}
-                {sort && (sort === 'asc' ? <ArrowUp className="w-3 h-3 flex-shrink-0" aria-hidden /> : <ArrowDown className="w-3 h-3 flex-shrink-0" aria-hidden />)}
-                <span className={`inline-flex items-center justify-center w-4 h-4 rounded flex-shrink-0 ${active ? 'bg-blue-100 text-blue-700' : open ? 'bg-gray-200 text-gray-700' : 'text-gray-400 group-hover:bg-gray-200 group-hover:text-gray-700'}`}>
-                    {active ? <Filter className="w-2.5 h-2.5 fill-current" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                </span>
-            </button>
+                {!iconOnly && (
+                    <span onClick={togglePanel} className={`cursor-pointer select-none pr-0.5 ${active || sort ? '' : 'hover:text-gray-900'}`}>{title}</span>
+                )}
+                {onSort && (
+                    <button
+                        type="button"
+                        onClick={cycleSort}
+                        aria-label={`Urutkan ${title}${sortState ? `, ${sortState}` : ''}`}
+                        title={sort === 'asc' ? `${title}: naik (klik untuk turun)` : sort === 'desc' ? `${title}: turun (klik untuk hapus urutan)` : `Urutkan ${title}`}
+                        className={`${iconBtn} ${sort ? 'bg-blue-100 text-blue-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
+                    >
+                        {sort === 'asc' ? <ArrowUp className="w-3.5 h-3.5" aria-hidden /> : sort === 'desc' ? <ArrowDown className="w-3.5 h-3.5" aria-hidden /> : <ArrowUpDown className="w-3.5 h-3.5" aria-hidden />}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    onClick={togglePanel}
+                    aria-haspopup="dialog"
+                    aria-expanded={open}
+                    aria-label={`Filter ${title}${active ? ', filter aktif' : ''}`}
+                    title={active ? `${title}: filter aktif` : `Filter ${title}`}
+                    className={`${iconBtn} ${active ? 'bg-blue-100 text-blue-700' : open ? 'bg-gray-200 text-gray-700' : 'text-gray-400 hover:bg-gray-200 hover:text-gray-700'}`}
+                >
+                    <Filter className={`w-3.5 h-3.5 ${active ? 'fill-current' : ''}`} aria-hidden />
+                </button>
+            </span>
             {open && createPortal(panel, document.body)}
         </>
     );

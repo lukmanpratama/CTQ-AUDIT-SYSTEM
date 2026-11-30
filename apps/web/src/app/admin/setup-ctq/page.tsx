@@ -10,6 +10,7 @@ import PoModelPicker from '../../../components/admin/PoModelPicker';
 import UspTagsInput from '../../../components/admin/UspTagsInput';
 import ColumnFilter, { ClearColumnFilters } from '../../../components/admin/ColumnFilter';
 import TablePager, { usePagination } from '../../../components/admin/TablePager';
+import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, useRowSelection } from '../../../components/admin/RowSelect';
 import { useColumnFilters } from '../../../lib/column-filters';
 import { mergeUspNames, sameUspName, splitUspNames } from '../../../lib/usp-names';
 
@@ -52,6 +53,13 @@ export default function SetupCtqPage() {
         audit: { get: m => (m.internalAuditFile ? 'Ada' : 'Tidak ada') },
     });
     const pager = usePagination(cf.filtered, { initialSize: 10, resetKey: [cf.filters, cf.sort] });
+
+    // Ticked models; a new filter / sort starts over, so "Hapus Terpilih" only reaches models in the list
+    const selection = useRowSelection();
+    const [deletingBulk, setDeletingBulk] = useState(false);
+    const { clear: clearSelection } = selection;
+    useEffect(() => { clearSelection(); }, [cf.filters, cf.sort, clearSelection]);
+    const pageIds = pager.pageRows.map(m => String(m.setupModelId));
 
     const handleViewFile = (base64Str: string) => {
         // The model list now sends a file URL (served by the API) instead of the base64 data
@@ -226,9 +234,32 @@ export default function SetupCtqPage() {
                 return;
             }
             if (editingModelId === m.setupModelId) setEditingModelId(null);
+            selection.setMany([String(m.setupModelId)], false);
             fetchModels();
         } catch (e: any) {
             setActionError(e.message || 'Gagal menghapus model.');
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        const ids = selection.ids;
+        if (ids.length === 0) return;
+        if (!window.confirm(`Hapus ${ids.length} model terpilih?\nSetup area / process / defect, USP, dan artikel model-model ini ikut terhapus.\nModel yang sudah punya data inspeksi tidak bisa dihapus dan tetap ada.`)) return;
+        setActionError('');
+        setDeletingBulk(true);
+        try {
+            const result = await deleteInBatches(ids, async id => {
+                const res = await fetch(`/api/ctq-setup/models/${id}`, { method: 'DELETE' });
+                return res.ok ? null : readError(res);
+            });
+            // Start over: a model that failed (or that someone else already removed) must not stay counted
+            selection.clear();
+            if (editingModelId && result.done.includes(String(editingModelId))) setEditingModelId(null);
+            const failure = bulkFailureMessage(result, 'model');
+            if (failure) setActionError(failure);
+            fetchModels();
+        } finally {
+            setDeletingBulk(false);
         }
     };
 
@@ -266,11 +297,20 @@ export default function SetupCtqPage() {
                 </div>
             )}
 
+            <SelectionBar
+                count={selection.count}
+                noun="model"
+                deleting={deletingBulk}
+                onDelete={handleBulkDelete}
+                onClear={selection.clear}
+            />
+
             <div className="admin-table-card">
                 <div className="admin-table-scroll">
-                    <table className="w-full text-sm min-w-[1280px]">
+                    <table className="w-full text-sm min-w-[1320px]">
                         <thead className="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase tracking-wider">
                             <tr>
+                                <th className="text-left py-3 px-4 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                 <th className="text-left py-3 px-4 w-16"><ColumnFilter {...cf.bind('id', 'ID')} /></th>
                                 <th className="text-left py-3 px-4 min-w-[160px]"><ColumnFilter {...cf.bind('modelName', 'Model Name')} /></th>
                                 <th className="text-left py-3 px-4 min-w-[200px]"><ColumnFilter {...cf.bind('usp', 'USP')} /></th>
@@ -286,7 +326,15 @@ export default function SetupCtqPage() {
                                 const isEditing = editingModelId === m.setupModelId;
                                 return (
                                     <Fragment key={m.setupModelId}>
-                                        <tr className={`transition-colors group ${isEditing ? 'bg-blue-50/40 align-top' : 'hover:bg-gray-50/80'}`}>
+                                        <tr className={`transition-colors group ${isEditing ? 'bg-blue-50/40 align-top' : selection.has(String(m.setupModelId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                            <td className="py-2.5 px-4">
+                                                <SelectCheckbox
+                                                    checked={selection.has(String(m.setupModelId))}
+                                                    onChange={() => selection.toggle(String(m.setupModelId))}
+                                                    disabled={isEditing}
+                                                    label={`Pilih ${modelLabel(m)}`}
+                                                />
+                                            </td>
                                             <td className="py-2.5 px-4 text-gray-500 font-mono text-xs">{m.setupModelId}</td>
                                             {isEditing ? (
                                                 <>
@@ -482,7 +530,7 @@ export default function SetupCtqPage() {
                                         </tr>
                                         {isEditing && (editNote || editError) && (
                                             <tr className="bg-blue-50/40">
-                                                <td />
+                                                <td colSpan={2} />
                                                 <td colSpan={7} className="pb-2.5 px-4 -mt-1">
                                                     {editNote && <p className="text-xs text-emerald-700">{editNote}</p>}
                                                     {editError && <p className="text-xs text-red-600">{editError}</p>}
@@ -494,12 +542,12 @@ export default function SetupCtqPage() {
                             })}
                             {models.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="py-8 text-center text-gray-400 text-sm">No models configured yet.</td>
+                                    <td colSpan={9} className="py-8 text-center text-gray-400 text-sm">No models configured yet.</td>
                                 </tr>
                             )}
                             {models.length > 0 && cf.filtered.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="py-8 text-center text-gray-400 text-sm">Tidak ada model yang cocok dengan filter kolom.</td>
+                                    <td colSpan={9} className="py-8 text-center text-gray-400 text-sm">Tidak ada model yang cocok dengan filter kolom.</td>
                                 </tr>
                             )}
                         </tbody>
