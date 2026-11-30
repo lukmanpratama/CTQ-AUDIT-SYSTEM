@@ -7,7 +7,7 @@ import { missingFollowUp } from '../common/followup';
 import { MODEL_MATCH_SELECT } from '../common/model-match';
 import { CreateHeaderDto, CreateInspectionDto, UpdateHeaderDto } from './rqc.dto';
 import { modelLabel, tqcWhereForModel } from '../common/model-match';
-import { TQC_CHECK_PER_DAY, TQC_CHECK_PER_HOUR, isCtqTqcDefect, tqcDayCellChecking, tqcSlotChecking } from '../common/tqc-checking';
+import { TQC_CHECK_PER_DAY, TQC_CHECK_PER_HOUR, isCtqTqcDefect, tqcDayCellChecking } from '../common/tqc-checking';
 import { columnFilterWhere, parseColumnFilters, parseSort, searchWords, type ColumnFilterSel } from '../common/column-filters';
 
 // TQC defects count on the CTQ dashboards only when the row has a USP Classification
@@ -849,58 +849,13 @@ export class RqcService {
 
         const totalQtyDefect = agg._sum.qtyDefect || 0;
 
-        // Fetch real TQC aggregated statistics based on the model string
-        let tqcQtyChecking = 0;
-        let tqcQtyDefect = 0;
-
-        if (filters?.modelId) {
-            const masterModel = await this.prisma.setupModel.findUnique({
-                where: { setupModelId: BigInt(filters.modelId) },
-                select: MODEL_MATCH_SELECT
-            });
-            if (masterModel && masterModel.modelName) {
-                const tqcConditions: any = {
-                    ...tqcWhereForModel(masterModel),
-                    moduleType: 'ASSEMBLY'
-                };
-                if (filters?.startDate && filters?.endDate) {
-                    tqcConditions.date = {
-                        gte: new Date(filters.startDate),
-                        lte: new Date(filters.endDate)
-                    };
-                } else if (filters?.startDate) {
-                    tqcConditions.date = { gte: new Date(filters.startDate) };
-                } else if (filters?.endDate) {
-                    tqcConditions.date = { lte: new Date(filters.endDate) };
-                }
-
-                const tqcRecords = await this.prisma.tqcReport.findMany({
-                    where: tqcConditions,
-                    select: { date: true, time: true, cell: true, building: true, qty: true, qtyDefect: true, qtyChecking: true }
-                });
-
-                // 120 per hour slot, unless the slot's Qty Checking was edited on the TQC Records page
-                const uniqueCheckingMap = tqcSlotChecking(tqcRecords, tqc => {
-                    const timeKey = tqc.time || 'no-time';
-                    const cellKey = tqc.cell || tqc.building || 'no-cell';
-                    const dateKey = tqc.date ? tqc.date.getTime().toString() : 'no-date';
-                    return `${dateKey}_${cellKey}_${timeKey}`;
-                });
-                for (const tqc of tqcRecords) {
-                    tqcQtyDefect += (tqc.qtyDefect || 0);
-                }
-
-                for (const qty of uniqueCheckingMap.values()) {
-                    tqcQtyChecking += qty;
-                }
-            }
-        }
-
-        const tqcDefectRate = tqcQtyChecking > 0 ? (tqcQtyDefect / tqcQtyChecking) * 100 : 0;
-        const rqcDefectRate = totalQtyChecking > 0 ? (totalQtyDefect / totalQtyChecking) * 100 : 0;
-
-        const avgDefectRate = (tqcDefectRate + rqcDefectRate) / 2;
-        const avgPassRate = ((100 - tqcDefectRate) + (100 - rqcDefectRate)) / 2;
+        // The two rate cards sit next to Total Qty Checking and Qty Defect, so they are those two
+        // numbers' ratio: Defect Rate = Qty Defect / Qty Checking, Pass Rate = 100 - Defect Rate.
+        // (It used to be averaged with a TQC rate, which is 0 when the model has no TQC data, so the
+        // card showed half the real rate: 8 / 2600 = 0.31% was shown as 0.15%.)
+        // The response keeps the names avgDefectRate / avgPassRate, which are what the web reads.
+        const avgDefectRate = totalQtyChecking > 0 ? (totalQtyDefect / totalQtyChecking) * 100 : 0;
+        const avgPassRate = 100 - avgDefectRate;
 
         // Total Processes Checked
         const totalProcessCount = await this.prisma.rqcProcess.count({
