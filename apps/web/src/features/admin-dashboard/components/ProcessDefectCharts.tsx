@@ -61,11 +61,11 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                     area.processes.map((proc, idx) => (
                         <div
                             key={idx}
-                            className="flex items-center flex-[1_0_auto] min-h-[36px] py-1 cursor-pointer hover:bg-blue-50/50 rounded transition-colors group"
+                            className="flex items-center flex-[1_0_auto] min-h-[36px] py-1 cursor-pointer hover:bg-navy-50/50 rounded transition-colors group"
                             onClick={() => onProcessClick(proc)}
                             title={`Click to view details: ${proc.processName}`}
                         >
-                            <div className="w-[40%] text-[11px] font-semibold leading-tight text-right text-gray-700 uppercase break-words pr-2 group-hover:text-blue-700 transition-colors">
+                            <div className="w-[40%] text-[11px] font-semibold leading-tight text-right text-gray-700 uppercase break-words pr-2 group-hover:text-navy-700 transition-colors">
                                 {proc.processName}
                             </div>
                             <div className="flex-1 flex items-center h-full border-l border-gray-300">
@@ -77,7 +77,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                                     }}
                                 />
                                 {proc.defectRate > 0 ? (
-                                    <span className="text-sm font-bold text-gray-700 ml-1.5 leading-none whitespace-nowrap group-hover:text-blue-700">
+                                    <span className="text-sm font-bold text-gray-700 ml-1.5 leading-none whitespace-nowrap group-hover:text-navy-700">
                                         {proc.defectRate.toFixed(2)}%
                                     </span>
                                 ) : (
@@ -173,7 +173,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                 {/* RQC Section */}
                 <div className="flex-[3] flex flex-col min-h-0 overflow-hidden pr-2 border-r-2 border-gray-100">
                     <div
-                        className="bg-[#FFB00F] text-white text-center font-bold text-lg py-1 rounded-sm shadow-sm shrink-0 mb-2 cursor-pointer hover:bg-orange-600 transition-colors"
+                        className="bg-gold-500 text-navy-700 text-center font-bold text-lg py-1 rounded-sm shadow-sm shrink-0 mb-2 cursor-pointer hover:bg-gold-600 transition-colors"
                         onClick={() => rqcOverallStats && setSummaryModal({ type: 'RQC', stats: rqcOverallStats })}
                         title="Click to view RQC overall stats"
                     >
@@ -190,7 +190,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                                     key={idx}
                                     area={area}
                                     onProcessClick={(proc) => setSelectedProcess(proc)}
-                                    baseColor="#FFB00F"
+                                    baseColor="#F5A623"
                                     scaleMax={rqcScale}
                                 />
                             ))}
@@ -245,9 +245,9 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                         className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col cursor-default"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <div className={`${summaryModal.type === 'TQC' ? 'bg-[#DC2626]' : 'bg-[#FFB00F]'} px-4 py-3 flex justify-between items-center`}>
-                            <h3 className="text-white font-black text-sm tracking-widest uppercase">SUMMARY {summaryModal.type}</h3>
-                            <button onClick={() => setSummaryModal(null)} className="text-white/80 hover:text-white font-bold">✕</button>
+                        <div className={`${summaryModal.type === 'TQC' ? 'bg-[#DC2626]' : 'bg-gold-500'} px-4 py-3 flex justify-between items-center`}>
+                            <h3 className={`${summaryModal.type === 'TQC' ? 'text-white' : 'text-navy-700'} font-black text-sm tracking-widest uppercase`}>SUMMARY {summaryModal.type}</h3>
+                            <button onClick={() => setSummaryModal(null)} className={`${summaryModal.type === 'TQC' ? 'text-white/80 hover:text-white' : 'text-navy-700/70 hover:text-navy-700'} font-bold`}>✕</button>
                         </div>
                         <div className="p-5 space-y-3">
                             <div className="flex justify-between items-center px-4 py-3 bg-green-50 rounded-lg border border-green-100">

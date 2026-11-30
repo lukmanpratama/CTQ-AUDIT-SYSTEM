@@ -269,7 +269,7 @@ export default function SetupCtqPage() {
         return acc;
     }, {});
 
-    const inputClass = 'border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:border-blue-500 bg-white';
+    const inputClass = 'border border-gray-200 rounded px-2 py-1 text-sm focus:outline-none focus:border-navy-500 bg-white';
 
     return (
         <div className="admin-page">
@@ -326,7 +326,7 @@ export default function SetupCtqPage() {
                                 const isEditing = editingModelId === m.setupModelId;
                                 return (
                                     <Fragment key={m.setupModelId}>
-                                        <tr className={`transition-colors group ${isEditing ? 'bg-blue-50/40 align-top' : selection.has(String(m.setupModelId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                        <tr className={`transition-colors group ${isEditing ? 'bg-navy-50/40 align-top' : selection.has(String(m.setupModelId)) ? 'bg-navy-50/50' : 'hover:bg-gray-50/80'}`}>
                                             <td className="py-2.5 px-4">
                                                 <SelectCheckbox
                                                     checked={selection.has(String(m.setupModelId))}
@@ -401,14 +401,14 @@ export default function SetupCtqPage() {
                                                                             key={u.uspId}
                                                                             title={u.isActive ? u.uspName : `${u.uspName} (nonaktif)`}
                                                                             className={`px-1.5 py-0.5 rounded border text-[11px] font-medium ${u.isActive
-                                                                                ? 'border-blue-100 bg-blue-50 text-blue-800'
+                                                                                ? 'border-navy-100 bg-navy-50 text-navy-800'
                                                                                 : 'border-gray-200 bg-gray-50 text-gray-400 line-through'}`}
                                                                         >
                                                                             {u.uspName}
                                                                         </span>
                                                                     ))}
                                                                     {all.length > USPS_FOLDED && (
-                                                                        <button onClick={() => toggleExpanded(key)} className="px-1.5 py-0.5 rounded text-[11px] text-blue-600 hover:bg-blue-50">
+                                                                        <button onClick={() => toggleExpanded(key)} className="px-1.5 py-0.5 rounded text-[11px] text-navy-600 hover:bg-navy-50">
                                                                             {open ? 'Ringkas' : `+${all.length - USPS_FOLDED} lagi`}
                                                                         </button>
                                                                     )}
@@ -433,7 +433,7 @@ export default function SetupCtqPage() {
                                                                         <span key={a} className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 font-mono text-[11px]">{a}</span>
                                                                     ))}
                                                                     {all.length > ARTICLES_FOLDED && (
-                                                                        <button onClick={() => toggleExpanded(key)} className="px-1.5 py-0.5 rounded text-[11px] text-blue-600 hover:bg-blue-50">
+                                                                        <button onClick={() => toggleExpanded(key)} className="px-1.5 py-0.5 rounded text-[11px] text-navy-600 hover:bg-navy-50">
                                                                             {open ? 'Ringkas' : `+${all.length - ARTICLES_FOLDED} lagi`}
                                                                         </button>
                                                                     )}
@@ -451,13 +451,13 @@ export default function SetupCtqPage() {
                                                 {m.picture ? (
                                                     <div className="flex items-center gap-2">
                                                         <img src={m.picture} alt="model" className="w-10 h-10 object-contain rounded border" />
-                                                        <label className="text-xs text-blue-600 cursor-pointer hover:underline">
+                                                        <label className="text-xs text-navy-600 cursor-pointer hover:underline">
                                                             Change
                                                             <input type="file" className="hidden" accept="image/*" onChange={(e) => handleUploadPicture(m.setupModelId, e)} />
                                                         </label>
                                                     </div>
                                                 ) : (
-                                                    <label className="text-xs text-blue-600 cursor-pointer hover:underline">
+                                                    <label className="text-xs text-navy-600 cursor-pointer hover:underline">
                                                         + Upload Photo
                                                         <input type="file" className="hidden" accept="image/*" onChange={(e) => handleUploadPicture(m.setupModelId, e)} />
                                                     </label>
@@ -466,10 +466,10 @@ export default function SetupCtqPage() {
                                             <td className="py-2.5 px-4 text-gray-800">
                                                 {m.internalAuditFile ? (
                                                     <div className="flex items-center gap-2">
-                                                        <button onClick={() => handleViewFile(m.internalAuditFile)} className="text-xs text-blue-800 hover:underline font-semibold bg-gray-100 border border-gray-200 px-2.5 py-1 rounded">
+                                                        <button onClick={() => handleViewFile(m.internalAuditFile)} className="text-xs text-navy-800 hover:underline font-semibold bg-gray-100 border border-gray-200 px-2.5 py-1 rounded">
                                                             👁 View
                                                         </button>
-                                                        <a href={m.internalAuditFile} download={`Audit_${m.modelName}${m.modelNo ? `_${m.modelNo}` : ''}`} className="text-xs text-blue-800 hover:underline font-semibold bg-blue-50 border border-blue-100 px-2.5 py-1 rounded">
+                                                        <a href={m.internalAuditFile} download={`Audit_${m.modelName}${m.modelNo ? `_${m.modelNo}` : ''}`} className="text-xs text-navy-800 hover:underline font-semibold bg-navy-50 border border-navy-100 px-2.5 py-1 rounded">
                                                             ↓ Download
                                                         </a>
                                                     </div>
@@ -477,13 +477,13 @@ export default function SetupCtqPage() {
                                                     <span className="text-xs text-gray-400">-</span>
                                                 )}
                                             </td>
-                                            <td className={`py-2.5 px-4 text-right sticky right-0 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)] transition-colors ${isEditing ? 'bg-blue-50' : 'bg-white group-hover:bg-gray-50'}`}>
+                                            <td className={`py-2.5 px-4 text-right sticky right-0 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)] transition-colors ${isEditing ? 'bg-navy-50' : 'bg-white group-hover:bg-gray-50'}`}>
                                                 {isEditing ? (
                                                     <div className="inline-flex gap-1.5">
                                                         <button
                                                             onClick={() => handleSaveModel(m)}
                                                             disabled={saving}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-white bg-blue-600 hover:bg-blue-700 rounded transition-colors disabled:opacity-50"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-white bg-navy-600 hover:bg-navy-700 rounded transition-colors disabled:opacity-50"
                                                         >
                                                             <Check className="w-3 h-3" />
                                                             {saving ? 'Menyimpan...' : 'Save'}
@@ -510,7 +510,7 @@ export default function SetupCtqPage() {
                                                         </button>
                                                         <button
                                                             onClick={() => startEdit(m)}
-                                                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-blue-700 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded transition-colors"
+                                                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-navy-700 hover:bg-navy-50 border border-transparent hover:border-navy-200 rounded transition-colors"
                                                             title={`Edit ${modelLabel(m)}`}
                                                         >
                                                             <Edit2 className="w-3 h-3" />
@@ -529,7 +529,7 @@ export default function SetupCtqPage() {
                                             </td>
                                         </tr>
                                         {isEditing && (editNote || editError) && (
-                                            <tr className="bg-blue-50/40">
+                                            <tr className="bg-navy-50/40">
                                                 <td colSpan={2} />
                                                 <td colSpan={7} className="pb-2.5 px-4 -mt-1">
                                                     {editNote && <p className="text-xs text-emerald-700">{editNote}</p>}

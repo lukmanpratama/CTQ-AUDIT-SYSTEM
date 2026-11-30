@@ -298,7 +298,7 @@ function CtqDashboardInner() {
                         <div className="relative">
                             <button
                                 onClick={() => setIsFactoryFilterOpen(!isFactoryFilterOpen)}
-                                className="bg-[#2482E4] hover:bg-blue-600 text-white px-5 py-2.5 rounded-md font-semibold text-sm shadow-sm flex items-center gap-2 min-w-[150px] justify-between"
+                                className="bg-navy-700 hover:bg-navy-600 text-white px-5 py-2.5 rounded-md font-semibold text-sm shadow-sm flex items-center gap-2 min-w-[150px] justify-between"
                             >
                                 <span className="truncate">{selectedFactoryCell || 'FACTORY/CELL'}</span>
                                 <ChevronDown className="w-4 h-4 ml-2 flex-shrink-0" />
@@ -307,7 +307,7 @@ function CtqDashboardInner() {
                                 <div className="absolute top-full right-0 mt-2 bg-white border border-gray-200 shadow-xl rounded-md p-2 z-50 min-w-[200px] max-h-60 overflow-y-auto">
                                     <button
                                         onClick={() => { setSelectedFactoryCell(''); setIsFactoryFilterOpen(false); }}
-                                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${!selectedFactoryCell ? 'font-bold text-blue-600' : 'text-gray-700'}`}
+                                        className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${!selectedFactoryCell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
                                     >
                                         Semua Factory/Cell
                                     </button>
@@ -315,7 +315,7 @@ function CtqDashboardInner() {
                                         <button
                                             key={cell}
                                             onClick={() => { setSelectedFactoryCell(cell); setIsFactoryFilterOpen(false); }}
-                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${selectedFactoryCell === cell ? 'font-bold text-blue-600' : 'text-gray-700'}`}
+                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${selectedFactoryCell === cell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
                                         >
                                             {cell}
                                         </button>
@@ -327,7 +327,7 @@ function CtqDashboardInner() {
                         <div className="relative">
                             <button
                                 onClick={() => setIsDateFilterOpen(!isDateFilterOpen)}
-                                className="bg-[#2482E4] hover:bg-blue-600 text-white px-5 py-2.5 rounded-md font-semibold text-sm shadow-sm flex items-center gap-2 min-w-[200px] justify-between"
+                                className="bg-navy-700 hover:bg-navy-600 text-white px-5 py-2.5 rounded-md font-semibold text-sm shadow-sm flex items-center gap-2 min-w-[200px] justify-between"
                             >
                                 {startDate || endDate ? `${startDate || 'Start'} - ${endDate || 'End'}` : 'Pilih rentang tanggal'}
                                 <ChevronDown className="w-4 h-4 ml-2" />
@@ -352,7 +352,7 @@ function CtqDashboardInner() {
                                         </div>
                                         <div className="flex gap-2 pt-2">
                                             <button onClick={clearDateFilter} className="flex-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 py-1.5 rounded text-sm font-medium">Clear</button>
-                                            <button onClick={applyDateFilter} className="flex-1 bg-blue-600 text-white hover:bg-blue-700 py-1.5 rounded text-sm font-medium">Apply</button>
+                                            <button onClick={applyDateFilter} className="flex-1 bg-navy-600 text-white hover:bg-navy-700 py-1.5 rounded text-sm font-medium">Apply</button>
                                         </div>
                                     </div>
                                 </div>
@@ -424,7 +424,7 @@ function CtqDashboardInner() {
                 < div className="flex justify-end mt-2" >
                     <button
                         onClick={() => router.back()}
-                        className="bg-[#3b82f6] hover:bg-blue-600 text-white font-bold px-12 py-3 rounded shadow-md text-lg transition-colors"
+                        className="bg-[#3b82f6] hover:bg-navy-600 text-white font-bold px-12 py-3 rounded shadow-md text-lg transition-colors"
                     >
                         Back
                     </button>

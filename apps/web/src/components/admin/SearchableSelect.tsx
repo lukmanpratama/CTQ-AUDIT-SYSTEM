@@ -150,7 +150,7 @@ export default function SearchableSelect({ options, placeholder, onSelect, class
                         onKeyDown={onSearchKeyDown}
                         placeholder={searchPlaceholder}
                         aria-label={searchPlaceholder}
-                        className="w-full border border-gray-300 rounded-md pl-8 pr-2 py-1.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                        className="w-full border border-gray-300 rounded-md pl-8 pr-2 py-1.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-navy-500 focus:ring-1 focus:ring-navy-500"
                     />
                 </div>
             </div>
@@ -169,7 +169,7 @@ export default function SearchableSelect({ options, placeholder, onSelect, class
                             onClick={() => pick(o)}
                             onMouseEnter={() => setHighlight(idx)}
                             title={o.label}
-                            className={`px-3 py-1.5 text-xs font-semibold cursor-pointer truncate ${idx === highlight ? 'bg-blue-50 text-blue-700' : 'text-gray-700'}`}
+                            className={`px-3 py-1.5 text-xs font-semibold cursor-pointer truncate ${idx === highlight ? 'bg-navy-50 text-navy-700' : 'text-gray-700'}`}
                         >
                             {o.label}
                         </li>

@@ -61,7 +61,7 @@ export function SelectCheckbox({ checked, indeterminate = false, onChange, label
             onChange={onChange}
             disabled={disabled}
             aria-label={label}
-            className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer align-middle disabled:opacity-40 disabled:cursor-not-allowed"
+            className="w-4 h-4 rounded border-gray-300 text-navy-600 focus:ring-navy-500 cursor-pointer align-middle disabled:opacity-40 disabled:cursor-not-allowed"
         />
     );
 }

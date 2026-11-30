@@ -11,6 +11,7 @@ import { ProcessDefectCharts } from './ProcessDefectCharts';
 import { CapDefectTrendModal } from './CapDefectTrendModal';
 import { modelLabel } from '../../../lib/model-label';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { BrandLogo } from '../../../components/BrandLogo';
 
 export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
     const router = useRouter();
@@ -228,16 +229,18 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
             <div className="flex-1 flex flex-col p-4 gap-3 min-h-0" style={{ minWidth: '1000px' }}>
                 {/* ===== TOP HEADER: Title + Back ===== */}
                 <div className="flex items-start justify-between shrink-0">
-                    <div style={{ width: '22%', maxWidth: '300px' }}></div>
+                    <div className="flex items-center" style={{ width: '22%', maxWidth: '300px' }}>
+                        <BrandLogo size={44} className="border border-navy-100 shadow" />
+                    </div>
                     <div className="flex-1 text-center flex items-center justify-center">
-                        <h1 className="text-2xl md:text-3xl font-extrabold uppercase tracking-wide text-gray-900 leading-tight">
-                            DASHBOARD CTQ AUDIT <span className="text-[#2482E4]">{modelName}</span>
+                        <h1 className="text-2xl md:text-3xl font-extrabold uppercase tracking-wide text-navy-700 leading-tight">
+                            DASHBOARD CTQ AUDIT <span className="text-gold-600">{modelName}</span>
                         </h1>
                     </div>
                     <div className="flex items-start justify-end" style={{ width: '22%', maxWidth: '300px' }}>
                         <button
                             onClick={() => router.push('/dashboard-view')}
-                            className="bg-[#FFB00F] hover:bg-[#E59E0D] text-white font-bold py-2 px-6 rounded-md shadow-md text-sm uppercase transition-colors"
+                            className="bg-gold-500 hover:bg-gold-600 text-navy-700 font-bold py-2 px-6 rounded-md shadow-md text-sm uppercase transition-colors"
                         >
                             ← BACK
                         </button>
@@ -319,7 +322,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                             <div className="relative flex-[2] min-w-0">
                                 <button
                                     onClick={() => setIsDateFilterOpen(!isDateFilterOpen)}
-                                    className="w-full h-full bg-[#4DB848] hover:bg-green-600 text-white font-bold py-2.5 px-4 rounded-md shadow-md text-sm flex items-center justify-between transition-colors"
+                                    className="w-full h-full bg-navy-600 hover:bg-navy-700 text-white font-bold py-2.5 px-4 rounded-md shadow-md text-sm flex items-center justify-between transition-colors"
                                 >
                                     <span className="truncate flex-1 text-left">
                                         {globalStartDate || globalEndDate ? `${globalStartDate || 'Start'} - ${globalEndDate || 'End'}` : 'Pilih rentang tanggal'}
@@ -346,7 +349,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                                             </div>
                                             <div className="flex gap-2 pt-2">
                                                 <button onClick={clearDateFilter} className="flex-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 py-1.5 rounded text-sm font-medium">Clear</button>
-                                                <button onClick={applyDateFilter} className="flex-1 bg-blue-600 text-white hover:bg-blue-700 py-1.5 rounded text-sm font-medium">Apply</button>
+                                                <button onClick={applyDateFilter} className="flex-1 bg-navy-600 text-white hover:bg-navy-700 py-1.5 rounded text-sm font-medium">Apply</button>
                                             </div>
                                         </div>
                                     </div>
@@ -366,7 +369,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                                     <div className="absolute top-full left-0 right-auto md:right-0 md:left-auto mt-1 bg-white border border-gray-200 shadow-xl rounded-md p-2 z-50 min-w-[200px] max-h-60 overflow-y-auto">
                                         <button
                                             onClick={() => { setGlobalCell(''); setIsFactoryFilterOpen(false); }}
-                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${!globalCell ? 'font-bold text-blue-600' : 'text-gray-700'}`}
+                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${!globalCell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
                                         >
                                             Semua Factory/Cell
                                         </button>
@@ -374,7 +377,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                                             <button
                                                 key={cell}
                                                 onClick={() => { setGlobalCell(cell); setIsFactoryFilterOpen(false); }}
-                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${globalCell === cell ? 'font-bold text-blue-600' : 'text-gray-700'}`}
+                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${globalCell === cell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
                                             >
                                                 {cell}
                                             </button>
@@ -386,7 +389,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                             {/* DEFECT CTQ button (orange) */}
                             <button
                                 onClick={() => router.push(modelId ? `/model-dashboard/defect-ctq?modelId=${modelId}` : '/model-dashboard/defect-ctq')}
-                                className="flex-1 bg-[#FFB00F] hover:bg-orange-500 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
+                                className="flex-1 bg-gold-500 hover:bg-gold-600 text-navy-700 font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
                             >
                                 DEFECT CTQ
                             </button>
@@ -401,7 +404,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
 
                             {/* RQC INLINE button (blue) */}
                             <button
-                                className="flex-1 bg-[#2482E4] hover:bg-blue-700 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
+                                className="flex-1 bg-navy-700 hover:bg-navy-700 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
                                 onClick={() => router.push(modelId ? `/model-dashboard/rqc-inline?modelId=${modelId}` : '/model-dashboard/rqc-inline')}
                             >
                                 RQC INLINE

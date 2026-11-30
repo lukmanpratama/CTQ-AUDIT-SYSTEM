@@ -74,7 +74,7 @@ export default function TablePager({ page, pageSize, total, onPage, onPageSize, 
                         value={pageSize}
                         onChange={e => onPageSize(Number(e.target.value))}
                         disabled={disabled}
-                        className="h-8 pl-2 pr-1 border border-gray-300 rounded-md text-xs bg-white text-gray-700 focus:outline-none focus:ring-1 focus:ring-gray-900 focus:border-gray-900 cursor-pointer"
+                        className="h-8 pl-2 pr-1 border border-gray-300 rounded-md text-xs bg-white text-gray-700 focus:outline-none focus:ring-1 focus:ring-navy-700 focus:border-navy-700 cursor-pointer"
                     >
                         {PAGE_SIZES.map(size => <option key={size} value={size}>{size}</option>)}
                     </select>
@@ -98,7 +98,7 @@ export default function TablePager({ page, pageSize, total, onPage, onPageSize, 
                             onClick={() => onPage(p)}
                             disabled={disabled}
                             aria-current={p === page ? 'page' : undefined}
-                            className={`${pageBtn} ${p === page ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
+                            className={`${pageBtn} ${p === page ? 'bg-navy-700 border-navy-700 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'}`}
                         >
                             {p}
                         </button>

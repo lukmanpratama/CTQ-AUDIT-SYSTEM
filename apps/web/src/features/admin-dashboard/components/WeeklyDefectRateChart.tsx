@@ -56,7 +56,7 @@ export function WeeklyDefectRateChart({ data, onWeekClick, onCapClick, activeFil
                 {hasHighDefect && onCapClick && (
                     <button
                         onClick={(e) => { e.stopPropagation(); onCapClick(); }}
-                        className="bg-[#FFB00F] hover:bg-yellow-500 text-white text-[10px] font-bold px-3 py-1 rounded shadow cursor-pointer transition-colors"
+                        className="bg-gold-500 hover:bg-gold-600 text-navy-700 text-[10px] font-bold px-3 py-1 rounded shadow cursor-pointer transition-colors"
                     >
                         CAP Defect Trend
                     </button>

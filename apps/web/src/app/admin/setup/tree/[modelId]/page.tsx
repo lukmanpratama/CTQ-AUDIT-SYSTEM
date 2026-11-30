@@ -172,22 +172,22 @@ export default function SetupTreePage() {
                     <button onClick={() => router.push('/admin/setup-ctq')} className="text-gray-500 hover:text-gray-900 px-3 py-1.5 border border-gray-300 rounded-lg font-medium text-sm transition-colors">&larr; Back</button>
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-gray-900">CTQ Tree Builder</h1>
-                        <div className="text-sm font-medium text-gray-500">Configuring hierarchies for Model: <span className="text-blue-600 font-bold">{modelLabel(tree.model)}</span></div>
+                        <div className="text-sm font-medium text-gray-500">Configuring hierarchies for Model: <span className="text-navy-600 font-bold">{modelLabel(tree.model)}</span></div>
                     </div>
                 </div>
                 {/* Link Area */}
-                <form onSubmit={linkArea} className="flex gap-4 p-4 border border-blue-200 bg-blue-50/50 rounded-xl items-center">
-                    <span className="font-bold text-blue-800 text-sm w-32">ADD NEW AREA</span>
-                    <select name="areaId" className="flex-1 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent font-medium text-sm" required defaultValue="">
+                <form onSubmit={linkArea} className="flex gap-4 p-4 border border-navy-200 bg-navy-50/50 rounded-xl items-center">
+                    <span className="font-bold text-navy-800 text-sm w-32">ADD NEW AREA</span>
+                    <select name="areaId" className="flex-1 px-4 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-navy-500 focus:border-transparent font-medium text-sm" required defaultValue="">
                         <option value="" disabled>Select Master Area to inject into this Model...</option>
                         {masterAreas.map(a => <option key={a.areaId} value={a.areaId}>{a.area}</option>)}
                     </select>
-                    <button type="submit" className="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700 shadow flex items-center gap-2 text-sm transition-colors">
+                    <button type="submit" className="bg-navy-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-navy-700 shadow flex items-center gap-2 text-sm transition-colors">
                         Inject Area
                     </button>
 
-                    <div className="border-l-2 border-blue-200 pl-4 flex items-center ml-2 h-full gap-3">
-                        <label className="flex items-center gap-2 bg-white text-blue-700 border border-blue-300 font-bold px-4 py-2 rounded-lg cursor-pointer hover:bg-blue-50 transition-colors shadow-sm text-sm">
+                    <div className="border-l-2 border-navy-200 pl-4 flex items-center ml-2 h-full gap-3">
+                        <label className="flex items-center gap-2 bg-white text-navy-700 border border-navy-300 font-bold px-4 py-2 rounded-lg cursor-pointer hover:bg-navy-50 transition-colors shadow-sm text-sm">
                             <input type="file" className="hidden" accept=".pdf,.ppt,.pptx" onChange={handleUploadAuditFile} disabled={isUploadingAudit} />
                             {isUploadingAudit ? 'Uploading...' : 'Upload Data Internal Audit'}
                         </label>
@@ -241,7 +241,7 @@ export default function SetupTreePage() {
                                                 <div>
                                                     <label className="block text-xs font-bold text-gray-500 mb-1 tracking-wide">CTQ CATEGORY</label>
                                                     <select
-                                                        className="w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-blue-500 outline-none truncate"
+                                                        className="w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-navy-500 outline-none truncate"
                                                         value={proc.ctq || ''}
                                                         onChange={(e) => updateSetupProcess(proc.setupProcessId, { ctq: e.target.value || null })}
                                                     >
@@ -254,7 +254,7 @@ export default function SetupTreePage() {
                                                 <div>
                                                     <label className="block text-xs font-bold text-gray-500 mb-1 tracking-wide">RISK LEVEL</label>
                                                     <select
-                                                        className={`w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-blue-500 outline-none font-semibold ${riskTone(proc.riskLevel)}`}
+                                                        className={`w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-navy-500 outline-none font-semibold ${riskTone(proc.riskLevel)}`}
                                                         value={proc.riskLevel || ''}
                                                         onChange={(e) => updateSetupProcess(proc.setupProcessId, { riskLevel: e.target.value || null })}
                                                     >
@@ -283,12 +283,12 @@ export default function SetupTreePage() {
 
                                                 {/* USP Name Group */}
                                                 <div>
-                                                    <label className="block text-[10px] uppercase font-bold text-blue-600 mb-1 tracking-wider whitespace-nowrap flex items-center">
+                                                    <label className="block text-[10px] uppercase font-bold text-navy-600 mb-1 tracking-wider whitespace-nowrap flex items-center">
                                                         USP GROUPING
-                                                        <span className="ml-1 text-[10px] text-blue-400" title="USP Name is used to group related CTQ Processes under the same USP. It is independent of the Selling Point checkbox.">ⓘ</span>
+                                                        <span className="ml-1 text-[10px] text-navy-400" title="USP Name is used to group related CTQ Processes under the same USP. It is independent of the Selling Point checkbox.">ⓘ</span>
                                                     </label>
                                                     <select
-                                                        className={`w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-blue-500 outline-none font-semibold ${proc.uspId ? 'text-blue-800 bg-blue-50' : 'text-gray-900 bg-white'}`}
+                                                        className={`w-full text-sm border-gray-300 rounded px-2 py-1.5 focus:ring-1 focus:ring-navy-500 outline-none font-semibold ${proc.uspId ? 'text-navy-800 bg-navy-50' : 'text-gray-900 bg-white'}`}
                                                         value={proc.uspId || ''}
                                                         onChange={(e) => updateSetupProcess(proc.setupProcessId, { uspId: e.target.value || null })}
                                                     >
@@ -321,7 +321,7 @@ export default function SetupTreePage() {
                                                     searchPlaceholder="Search defect..."
                                                     options={defectOptions}
                                                     onSelect={defectId => linkDefect(proc.setupProcessId, defectId)}
-                                                    className="px-3 py-1 border border-dashed border-gray-400 bg-gray-50 text-gray-600 rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-blue-500"
+                                                    className="px-3 py-1 border border-dashed border-gray-400 bg-gray-50 text-gray-600 rounded-lg text-xs font-bold focus-visible:ring-2 focus-visible:ring-navy-500"
                                                 />
                                             </div>
                                         </div>
@@ -334,7 +334,7 @@ export default function SetupTreePage() {
                                         searchPlaceholder="Search process..."
                                         options={processOptions}
                                         onSelect={processId => linkProcess(area.setupAreaId, processId)}
-                                        className="px-4 py-2 w-full max-w-sm border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-700 focus-visible:ring-2 focus-visible:ring-blue-500 shadow-sm"
+                                        className="px-4 py-2 w-full max-w-sm border border-gray-300 rounded-lg text-sm font-bold bg-white text-gray-700 focus-visible:ring-2 focus-visible:ring-navy-500 shadow-sm"
                                     />
                                 </div>
                             </div>

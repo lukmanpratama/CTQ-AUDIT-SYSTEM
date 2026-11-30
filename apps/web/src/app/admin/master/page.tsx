@@ -288,7 +288,7 @@ export default function MasterDataPage() {
                                 <span
                                     className={`px-1.5 py-0.2 rounded-full text-[10px] ${
                                         isActive
-                                            ? 'bg-gray-900 text-white font-mono'
+                                            ? 'bg-navy-700 text-white font-mono'
                                             : 'bg-gray-300 text-gray-700 font-mono'
                                     }`}
                                 >
@@ -340,7 +340,7 @@ export default function MasterDataPage() {
                                 onClick={() => setSelectedLetter('ALL')}
                                 className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors flex-shrink-0 ${
                                     selectedLetter === 'ALL'
-                                        ? 'bg-gray-900 text-white'
+                                        ? 'bg-navy-700 text-white'
                                         : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
                                 }`}
                             >
@@ -352,7 +352,7 @@ export default function MasterDataPage() {
                                     onClick={() => setSelectedLetter(selectedLetter === letter ? 'ALL' : letter)}
                                     className={`px-2 py-0.5 rounded text-[11px] font-mono font-medium transition-colors flex-shrink-0 ${
                                         selectedLetter === letter
-                                            ? 'bg-gray-900 text-white'
+                                            ? 'bg-navy-700 text-white'
                                             : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
                                     }`}
                                 >
@@ -364,7 +364,7 @@ export default function MasterDataPage() {
                         {isFiltered && (
                             <button
                                 onClick={handleResetFilter}
-                                className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-800 hover:underline transition-colors font-medium"
+                                className="inline-flex items-center gap-1 text-[11px] text-navy-600 hover:text-navy-800 hover:underline transition-colors font-medium"
                             >
                                 <RotateCcw className="w-3 h-3" />
                                 Reset Filter
@@ -405,7 +405,7 @@ export default function MasterDataPage() {
                             </thead>
                             <tbody className="divide-y divide-gray-100">
                                 {pager.pageRows.map(({ row }) => (
-                                    <tr key={row.id} className={`transition-colors group ${selection.has(String(row.id)) ? 'bg-blue-50/50' : 'hover:bg-gray-50/80'}`}>
+                                    <tr key={row.id} className={`transition-colors group ${selection.has(String(row.id)) ? 'bg-navy-50/50' : 'hover:bg-gray-50/80'}`}>
                                         <td className="py-2.5 px-4">
                                             <SelectCheckbox
                                                 checked={selection.has(String(row.id))}
@@ -419,7 +419,7 @@ export default function MasterDataPage() {
                                             <div className="inline-flex gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
                                                 <button
                                                     onClick={() => handleEdit(row.id, row.name)}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-blue-700 hover:bg-blue-50 border border-transparent hover:border-blue-200 rounded transition-colors"
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-navy-700 hover:bg-navy-50 border border-transparent hover:border-navy-200 rounded transition-colors"
                                                     title={`Edit ${row.name}`}
                                                 >
                                                     <Edit2 className="w-3 h-3" />
@@ -456,7 +456,7 @@ export default function MasterDataPage() {
                                                 {isFiltered && (
                                                     <button
                                                         onClick={handleResetFilter}
-                                                        className="mt-2 text-xs text-blue-600 hover:underline font-medium inline-flex items-center gap-1"
+                                                        className="mt-2 text-xs text-navy-600 hover:underline font-medium inline-flex items-center gap-1"
                                                     >
                                                         <RotateCcw className="w-3 h-3" />
                                                         Reset Pencarian & Filter

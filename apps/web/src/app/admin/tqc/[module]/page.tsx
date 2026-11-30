@@ -629,7 +629,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                             ) : (
                                 paginatedData.map((row) => (
                                     isSewingFormat ? (
-                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-navy-50/50' : 'hover:bg-gray-50'}`}>
                                             <td className="px-5 py-3">
                                                 <SelectCheckbox checked={selection.has(String(row.tqcId))} onChange={() => selection.toggle(String(row.tqcId))} label="Pilih baris" />
                                             </td>
@@ -654,7 +654,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                             </td>
                                         </tr>
                                     ) : (
-                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                        <tr key={row.tqcId} className={`transition-colors ${selection.has(String(row.tqcId)) ? 'bg-navy-50/50' : 'hover:bg-gray-50'}`}>
                                             <td className="px-5 py-3">
                                                 <SelectCheckbox checked={selection.has(String(row.tqcId))} onChange={() => selection.toggle(String(row.tqcId))} label="Pilih baris" />
                                             </td>
@@ -680,7 +680,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                             e.currentTarget.blur();
                                                         }
                                                     }}
-                                                    className="w-24 font-mono uppercase text-gray-700 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    className="w-24 font-mono uppercase text-gray-700 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
                                                 />
                                             </td>
                                             <td className="px-5 py-3 text-gray-600 flex flex-col text-xs">
@@ -710,7 +710,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                             e.currentTarget.blur();
                                                         }
                                                     }}
-                                                    className={`w-20 font-bold text-gray-900 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${row.qtyChecking != null ? 'border-blue-300 bg-blue-50' : ''}`}
+                                                    className={`w-20 font-bold text-gray-900 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500 ${row.qtyChecking != null ? 'border-navy-300 bg-navy-50' : ''}`}
                                                 />
                                             </td>
                                             <td className="px-5 py-3">
@@ -731,7 +731,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                             e.currentTarget.blur();
                                                         }
                                                     }}
-                                                    className="w-16 font-bold text-red-600 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    className="w-16 font-bold text-red-600 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
                                                 />
                                             </td>
                                             {moduleType === 'ASSEMBLY' && <td className="px-5 py-3 text-gray-600 text-xs">{row.destination || '-'}</td>}
@@ -744,7 +744,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                     title={row.ctqTypeOverride
                                                         ? `Set on this row (Setup Defect TQC: ${row.ctqTypeSetup || 'Unmapped'})`
                                                         : 'Follows Setup Defect TQC for this defect name'}
-                                                    className={`w-40 font-medium px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${row.ctqTypeOverride ? 'border-amber-300 bg-amber-50 text-amber-800' : (row.ctqType ? 'text-blue-800' : 'text-gray-400 italic')}`}
+                                                    className={`w-40 font-medium px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500 ${row.ctqTypeOverride ? 'border-amber-300 bg-amber-50 text-amber-800' : (row.ctqType ? 'text-navy-800' : 'text-gray-400 italic')}`}
                                                 >
                                                     <option value="">{row.ctqTypeSetup || 'Unmapped'} (setup)</option>
                                                     {CTQ_TYPES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -769,7 +769,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                             e.currentTarget.blur();
                                                         }
                                                     }}
-                                                    className="w-56 font-medium text-red-600 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    className="w-56 font-medium text-red-600 px-2 py-1 text-xs border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
                                                 />
                                             </td>
                                             <td className="px-5 py-3">
@@ -787,7 +787,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
                                                             e.currentTarget.blur();
                                                         }
                                                     }}
-                                                    className="w-40 px-2 py-1 text-xs font-semibold text-gray-800 border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                                                    className="w-40 px-2 py-1 text-xs font-semibold text-gray-800 border border-gray-200 rounded-md bg-white placeholder:text-gray-400 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-navy-500 focus:border-navy-500"
                                                 />
                                             </td>
                                             <td className="px-5 py-3 text-right">

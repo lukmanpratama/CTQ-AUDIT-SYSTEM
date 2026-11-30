@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { apiClient } from '../../lib/api-client';
 import { ChevronDown, Search, ArrowRight, LayoutDashboard } from 'lucide-react';
 import { modelLabel } from '../../lib/model-label';
+import { BrandLogo } from '../../components/BrandLogo';
 
 export default function DashboardViewPage() {
     const router = useRouter();
@@ -63,19 +64,19 @@ export default function DashboardViewPage() {
         <main className="min-h-[calc(100vh-2rem)] flex items-center justify-center bg-[#F9FAFB] relative">
             {/* Background Decorations: clipped in their own layer, so the model dropdown is never cut off */}
             <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-3xl opacity-50"></div>
-                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-100 rounded-full blur-3xl opacity-50"></div>
+                <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-navy-100 rounded-full blur-3xl opacity-50"></div>
+                <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-gold-100 rounded-full blur-3xl opacity-60"></div>
             </div>
 
             <div className="w-full max-w-lg relative z-20 px-4">
                 {/* No overflow-hidden here: it cut the model list off at the card's bottom edge */}
                 <div className="bg-white rounded-2xl shadow-xl border border-gray-100">
-                    <div className="bg-gradient-to-br from-blue-50 to-white rounded-t-2xl px-8 py-6 text-center border-b border-gray-100">
+                    <div className="bg-gradient-to-br from-navy-50 to-white rounded-t-2xl px-8 py-6 text-center border-b border-gray-100">
                         <div className="mx-auto w-32 h-20 flex items-center justify-center mb-6">
                             <img src="/parkland-logo.jfif" alt="Parkland Logo" className="max-w-full max-h-full object-contain mix-blend-multiply" />
                         </div>
-                        <h1 className="text-2xl font-extrabold text-blue-900 tracking-wide">DASHBOARD CTQ AUDIT</h1>
-                        <p className="text-blue-600/70 text-sm mt-2 font-medium">Select a shoe model to view inspection insights</p>
+                        <h1 className="flex items-center justify-center gap-3 text-2xl font-extrabold text-navy-900 tracking-wide"><BrandLogo size={38} className="border border-navy-100" />DASHBOARD CTQ AUDIT</h1>
+                        <p className="text-navy-600/70 text-sm mt-2 font-medium">Select a shoe model to view inspection insights</p>
                     </div>
 
                     <div className="p-8">
@@ -90,7 +91,7 @@ export default function DashboardViewPage() {
                                     <button
                                         type="button"
                                         onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                                        className="w-full text-left px-4 py-3.5 bg-white border border-gray-300 rounded-xl shadow-sm flex items-center justify-between hover:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all"
+                                        className="w-full text-left px-4 py-3.5 bg-white border border-gray-300 rounded-xl shadow-sm flex items-center justify-between hover:border-navy-400 focus:outline-none focus:ring-2 focus:ring-navy-500/20 transition-all"
                                     >
                                         <span className={`font-medium truncate ${selectedModel ? 'text-gray-900' : 'text-gray-400'}`}>
                                             {loading ? 'Loading models...' : selectedModelName}
@@ -126,7 +127,7 @@ export default function DashboardViewPage() {
                                                                 setSearchQuery('');
                                                             }}
                                                             className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors ${selectedModel === model.setupModelId
-                                                                ? 'bg-blue-50 text-blue-700'
+                                                                ? 'bg-navy-50 text-navy-700'
                                                                 : 'text-gray-700 hover:bg-gray-50'
                                                                 }`}
                                                         >
@@ -156,7 +157,7 @@ export default function DashboardViewPage() {
                                 onClick={handleProceed}
                                 disabled={!selectedModel}
                                 className={`w-full py-3.5 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-md ${selectedModel
-                                    ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/25 hover:shadow-lg hover:-translate-y-0.5'
+                                    ? 'bg-navy-600 hover:bg-navy-700 text-white shadow-navy-500/25 hover:shadow-lg hover:-translate-y-0.5'
                                     : 'bg-gray-100 text-gray-400 cursor-not-allowed shadow-none'
                                     }`}
                             >

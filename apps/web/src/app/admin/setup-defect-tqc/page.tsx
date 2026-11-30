@@ -370,7 +370,7 @@ export default function SetupDefectTqcPage() {
                             </tr>
                         ) : (
                             pageRows.map((item, i) => (
-                                <tr key={item.setupDefectTqcId} className={selection.has(String(item.setupDefectTqcId)) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}>
+                                <tr key={item.setupDefectTqcId} className={selection.has(String(item.setupDefectTqcId)) ? 'bg-navy-50/50' : 'hover:bg-gray-50'}>
                                     <td className="px-5 py-3">
                                         <SelectCheckbox
                                             checked={selection.has(String(item.setupDefectTqcId))}
@@ -381,13 +381,13 @@ export default function SetupDefectTqcPage() {
                                     <td className="px-5 py-3 text-gray-400 text-xs">{firstIndex + i + 1}</td>
                                     <td className="px-5 py-3 text-gray-900 font-medium">{item.defectName}</td>
                                     <td className="px-5 py-3">
-                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-navy-100 text-navy-800">
                                             {item.ctqType}
                                         </span>
                                     </td>
                                     <td className="px-5 py-3 text-right">
                                         <div className="flex items-center justify-end gap-2">
-                                            <button onClick={() => handleOpenEdit(item)} className="text-gray-400 hover:text-blue-600 transition-colors p-1" title="Edit">
+                                            <button onClick={() => handleOpenEdit(item)} className="text-gray-400 hover:text-navy-600 transition-colors p-1" title="Edit">
                                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                                             </button>
                                             <button onClick={() => handleDelete(item.setupDefectTqcId)} className="text-gray-400 hover:text-red-500 transition-colors p-1" title="Delete">
@@ -420,7 +420,7 @@ export default function SetupDefectTqcPage() {
 
             {/* Modal */}
             {isModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy-700/50 backdrop-blur-sm">
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
                         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                             <h2 className="text-lg font-bold text-gray-900">{isEditMode ? 'Edit Mapping' : 'New Defect Mapping'}</h2>
@@ -443,7 +443,7 @@ export default function SetupDefectTqcPage() {
                                         value={defectName}
                                         onChange={(e) => setDefectName(e.target.value)}
                                         placeholder="e.g. Broken Stitching"
-                                        className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm"
+                                        className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm focus:ring-1 focus:ring-navy-700 focus:border-navy-700 text-sm"
                                         autoFocus
                                     />
                                     <p className="mt-1 text-xs text-gray-500">Enter the exact name as it appears in TQC Excel reports.</p>
@@ -454,7 +454,7 @@ export default function SetupDefectTqcPage() {
                                     <select
                                         value={ctqType}
                                         onChange={(e) => setCtqType(e.target.value)}
-                                        className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm focus:ring-1 focus:ring-gray-900 focus:border-gray-900 text-sm bg-white"
+                                        className="w-full h-10 px-3 border border-gray-300 rounded-md shadow-sm focus:ring-1 focus:ring-navy-700 focus:border-navy-700 text-sm bg-white"
                                     >
                                         {CTQ_TYPES.map(type => (
                                             <option key={type} value={type}>{type}</option>
@@ -473,7 +473,7 @@ export default function SetupDefectTqcPage() {
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-md hover:bg-gray-800 transition-colors shadow-sm"
+                                    className="px-4 py-2 bg-navy-700 text-white text-sm font-medium rounded-md hover:bg-navy-600 transition-colors shadow-sm"
                                 >
                                     {isEditMode ? 'Save Changes' : 'Create Mapping'}
                                 </button>

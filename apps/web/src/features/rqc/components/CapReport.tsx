@@ -54,7 +54,7 @@ export function CapReport({ modelId, items }: { modelId: string; items: WeeklyCa
         return (
             <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-bold text-[#0E2947] text-sm uppercase leading-tight">{l.defect}</p>
+                    <p className="font-bold text-navy-700 text-sm uppercase leading-tight">{l.defect}</p>
                     <p className="text-[11px] text-gray-500 uppercase mt-0.5 leading-tight">{l.where}</p>
                     <p className="text-[11px] text-gray-600 mt-1">Weekly Defect Rate: <b className="text-red-600">{formatRate(it.rate * 100)}</b></p>
                     {!none && <p className="text-[11px] text-gray-500 mt-0.5">Progress CAP: {it.progress}/{CAP_STAGES.length} tahap</p>}
@@ -67,7 +67,7 @@ export function CapReport({ modelId, items }: { modelId: string; items: WeeklyCa
                     )}
                     <button
                         onClick={() => setOpen(it)}
-                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors ${none ? 'bg-[#0E2947] text-white hover:bg-[#091E35]' : 'border border-[#0E2947] text-[#0E2947] hover:bg-[#0E2947]/5'}`}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide transition-colors ${none ? 'bg-navy-700 text-white hover:bg-[#091E35]' : 'border border-navy-700 text-navy-700 hover:bg-navy-700/5'}`}
                     >
                         {none ? 'INPUT CAP' : complete ? 'VIEW CAP' : 'CONTINUE CAP'}
                     </button>
@@ -96,13 +96,13 @@ export function CapReport({ modelId, items }: { modelId: string; items: WeeklyCa
                 <div className="mt-3 space-y-4">
                     {pending.length > 0 && (
                         <section>
-                            <h3 className="text-sm font-bold text-[#0E2947] mb-2">Belum Diinput</h3>
+                            <h3 className="text-sm font-bold text-navy-700 mb-2">Belum Diinput</h3>
                             <div className="space-y-2">{pending.map(it => <Card key={it.key} it={it} />)}</div>
                         </section>
                     )}
                     {started.length > 0 && (
                         <section className={pending.length > 0 ? 'pt-3 border-t border-gray-200' : ''}>
-                            <h3 className="text-sm font-bold text-[#0E2947] mb-2">Sudah Diinput</h3>
+                            <h3 className="text-sm font-bold text-navy-700 mb-2">Sudah Diinput</h3>
                             <div className="space-y-2">{started.map(it => <Card key={it.key} it={it} />)}</div>
                         </section>
                     )}
@@ -172,10 +172,10 @@ function CapForm({ item, title, onClose }: { item: WeeklyCapItem; title: { defec
     return (
         <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/50" onClick={onClose}>
             <div className="bg-white w-full sm:max-w-md max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl shadow-2xl" onClick={e => e.stopPropagation()}>
-                <div className="sticky top-0 bg-[#0E2947] text-white px-4 py-3 flex items-start justify-between rounded-t-2xl">
+                <div className="sticky top-0 bg-navy-700 text-white px-4 py-3 flex items-start justify-between rounded-t-2xl">
                     <div className="min-w-0">
                         <p className="font-bold text-sm uppercase leading-tight">{title.defect}</p>
-                        <p className="text-[11px] text-blue-200/80 uppercase leading-tight">{title.where} · {formatRate(item.rate * 100)}</p>
+                        <p className="text-[11px] text-navy-200/80 uppercase leading-tight">{title.where} · {formatRate(item.rate * 100)}</p>
                     </div>
                     <button onClick={onClose} className="p-1 text-slate-300 hover:text-white" aria-label="Tutup"><X className="w-5 h-5" /></button>
                 </div>
@@ -183,14 +183,14 @@ function CapForm({ item, title, onClose }: { item: WeeklyCapItem; title: { defec
                     <Photo label="1. Foto defect" file={photoDefect} stored={item.values.photoDefect} setter={setPhotoDefect} />
                     <label className="block">
                         <span className="text-xs font-bold text-gray-700">2. Root cause</span>
-                        <textarea value={rootCause} onChange={e => setRootCause(e.target.value)} rows={3} className="mt-1 w-full p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:outline-none focus:border-[#F5A623]" />
+                        <textarea value={rootCause} onChange={e => setRootCause(e.target.value)} rows={3} className="mt-1 w-full p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:outline-none focus:border-gold-500" />
                     </label>
                     <label className="block">
                         <span className="text-xs font-bold text-gray-700">3. Corrective action</span>
-                        <textarea value={corrective} onChange={e => setCorrective(e.target.value)} rows={3} className="mt-1 w-full p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:outline-none focus:border-[#F5A623]" />
+                        <textarea value={corrective} onChange={e => setCorrective(e.target.value)} rows={3} className="mt-1 w-full p-3 border border-gray-200 rounded-lg bg-gray-50 text-sm focus:outline-none focus:border-gold-500" />
                     </label>
                     <Photo label="4. Foto setelah action" file={photoAfter} stored={item.values.photoAfterActionPlan} setter={setPhotoAfter} />
-                    <button onClick={save} disabled={saving} className="w-full py-3 rounded-xl bg-[#F5A623] text-[#0E2947] font-bold disabled:opacity-60">
+                    <button onClick={save} disabled={saving} className="w-full py-3 rounded-xl bg-gold-500 text-navy-700 font-bold disabled:opacity-60">
                         {saving ? 'Menyimpan...' : 'Simpan CAP'}
                     </button>
                 </div>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { clearSession } from '../../lib/session';
 import { AppFooter } from '../../components/AppFooter';
+import { BrandLogo } from '../../components/BrandLogo';
 
 type NavItem = { name: string; path: string; icon: string; /** other path prefixes that belong to this item */ also?: string[] };
 
@@ -135,17 +136,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 <aside
                     onPointerEnter={onPointerEnter}
                     onPointerLeave={onPointerLeave}
-                    className={`absolute inset-y-0 left-0 z-40 bg-white border-r border-gray-200 flex flex-col overflow-hidden transition-[width,box-shadow] duration-200 ${mini ? 'w-14' : 'w-56'} ${floating ? 'shadow-xl' : ''}`}
+                    className={`absolute inset-y-0 left-0 z-40 bg-navy-700 border-r border-navy-600 flex flex-col overflow-hidden transition-[width,box-shadow] duration-200 ${mini ? 'w-14' : 'w-56'} ${floating ? 'shadow-xl shadow-navy-950/40' : ''}`}
                 >
-                    <div className={`h-14 flex-shrink-0 flex items-center border-b border-gray-200 ${mini ? 'justify-center' : 'justify-between pl-5 pr-2'}`}>
-                        {!mini && <span className="text-sm font-semibold text-gray-900 tracking-tight whitespace-nowrap">CTQ Audit System</span>}
+                    <div className={`h-14 flex-shrink-0 flex items-center border-b border-navy-600 ${mini ? 'justify-center' : 'justify-between pl-3 pr-2'}`}>
+                        {!mini && (
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                <BrandLogo size={32} />
+                                <div className="flex flex-col min-w-0 leading-tight">
+                                    <span className="text-sm font-bold text-white tracking-tight whitespace-nowrap">CTQ Audit</span>
+                                    <span className="text-[10px] font-semibold uppercase tracking-widest text-gold-500 whitespace-nowrap">Admin System</span>
+                                </div>
+                            </div>
+                        )}
                         <button
                             type="button"
                             onClick={toggleSidebar}
                             aria-label={toggleLabel}
                             title={toggleLabel}
                             aria-expanded={!mini}
-                            className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                            className="p-1.5 rounded-md text-slate-300 hover:text-gold-500 hover:bg-white/10 transition-colors"
                         >
                             {pinned ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
                         </button>
@@ -162,8 +171,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                     title={mini ? item.name : undefined}
                                     aria-current={active ? 'page' : undefined}
                                     className={`flex items-center gap-2.5 px-3 py-2 mb-0.5 rounded-md text-[13px] whitespace-nowrap transition-colors ${active
-                                        ? 'bg-gray-900 text-white font-medium'
-                                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                                        ? 'bg-navy-900 text-gold-500 font-semibold shadow-[inset_3px_0_0_#F5A623]'
+                                        : 'text-slate-300 hover:bg-white/10 hover:text-white'
                                         }`}
                                 >
                                     <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -175,15 +184,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         })}
                     </nav>
 
-                    <div className="p-2 border-t border-gray-200 flex-shrink-0">
+                    <div className="p-2 border-t border-navy-600 flex-shrink-0">
                         <div className={`flex items-center gap-2.5 mb-1.5 ${mini ? 'justify-center' : 'px-2'}`} title={mini ? `${nik} · Administrator` : undefined}>
-                            <div className="w-7 h-7 flex-shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-xs font-medium text-gray-600">
+                            <div className="w-7 h-7 flex-shrink-0 rounded-full bg-gold-500 flex items-center justify-center text-xs font-bold text-navy-700">
                                 {nik.charAt(0).toUpperCase()}
                             </div>
                             {!mini && (
                                 <div className="flex flex-col min-w-0">
-                                    <span className="text-xs font-medium text-gray-800 leading-tight truncate">{nik}</span>
-                                    <span className="text-[10px] text-gray-400">Administrator</span>
+                                    <span className="text-xs font-medium text-white leading-tight truncate">{nik}</span>
+                                    <span className="text-[10px] text-slate-400">Administrator</span>
                                 </div>
                             )}
                         </div>
@@ -191,7 +200,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             onClick={handleLogout}
                             aria-label="Sign out"
                             title={mini ? 'Sign out' : undefined}
-                            className={`w-full flex items-center gap-2 py-1.5 text-xs text-gray-500 hover:text-red-600 hover:bg-gray-50 rounded transition-colors ${mini ? 'justify-center' : 'px-3'}`}
+                            className={`w-full flex items-center gap-2 py-1.5 text-xs text-slate-300 hover:text-red-300 hover:bg-white/10 rounded transition-colors ${mini ? 'justify-center' : 'px-3'}`}
                         >
                             <LogOut className="w-3.5 h-3.5 flex-shrink-0" />
                             {!mini && <span>Sign out</span>}

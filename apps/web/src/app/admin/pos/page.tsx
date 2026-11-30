@@ -336,7 +336,7 @@ export default function PoManagementPage() {
                     className="admin-toolbar-half md:max-w-[calc(50%-0.375rem)]"
                 />
                 {hasFilters && (
-                    <button onClick={resetFilters} className="inline-flex items-center h-9 text-xs text-blue-600 hover:text-blue-800 hover:underline font-medium">
+                    <button onClick={resetFilters} className="inline-flex items-center h-9 text-xs text-navy-600 hover:text-navy-800 hover:underline font-medium">
                         Reset filters
                     </button>
                 )}
@@ -417,7 +417,7 @@ export default function PoManagementPage() {
                                     </tr>
                                 )}
                                 {!loading && displayedPos.map(p => (
-                                    <tr key={p.po} className={`border-b border-gray-50 transition-colors ${editPo === p.po ? 'bg-blue-50/40' : selection.has(p.po) ? 'bg-blue-50/50' : 'hover:bg-gray-50'}`}>
+                                    <tr key={p.po} className={`border-b border-gray-50 transition-colors ${editPo === p.po ? 'bg-navy-50/40' : selection.has(p.po) ? 'bg-navy-50/50' : 'hover:bg-gray-50'}`}>
                                         <td className="px-4 py-2.5">
                                             <SelectCheckbox checked={selection.has(p.po)} onChange={() => selection.toggle(p.po)} label={`Pilih PO ${p.po}`} />
                                         </td>
@@ -428,7 +428,7 @@ export default function PoManagementPage() {
                                         <td className="px-4 py-2.5 text-right font-mono text-gray-700">{p.qtyOrder.toLocaleString()}</td>
                                         <td className="px-4 py-2.5 text-right">
                                             <div className="inline-flex gap-1">
-                                                <button onClick={() => { setEditPo(p.po); setForm(p); }} className="px-2 py-1 text-xs text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded transition-colors">Edit</button>
+                                                <button onClick={() => { setEditPo(p.po); setForm(p); }} className="px-2 py-1 text-xs text-gray-500 hover:text-navy-600 hover:bg-navy-50 rounded transition-colors">Edit</button>
                                                 <button onClick={() => handleDelete(p.po)} className="px-2 py-1 text-xs text-gray-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors">Delete</button>
                                             </div>
                                         </td>
