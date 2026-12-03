@@ -26,18 +26,30 @@ export function LandscapeFit() {
         const firstContent = viewportTag()?.getAttribute('content');
         const original = firstContent && !firstContent.startsWith(`width=${DESIGN_WIDTH}`) ? firstContent : DEFAULT_VIEWPORT;
 
+        // Held sideways, from the device itself: right from the first turn event, while the page and the media
+        // query still show the old shape (reading them then flipped the page back to the wrong mode)
+        const isSideways = () => {
+            const type = window.screen.orientation?.type;
+            if (type) return type.startsWith('landscape');
+            const angle = (window as any).orientation; // older iPhones and iPads
+            if (typeof angle === 'number') return Math.abs(angle) === 90;
+            return landscape.matches;
+        };
+
         const apply = () => {
             const meta = viewportTag();
             // screen.width stays the upright width on iPhones and iPads, so take the longer side
             const longSide = Math.max(window.screen.width, window.screen.height);
-            const fit = touch.matches && landscape.matches && longSide <= MAX_TOUCH_SCREEN;
+            const fit = touch.matches && isSideways() && longSide <= MAX_TOUCH_SCREEN;
             root.classList.toggle('fit-screen', fit);
             if (!meta) return;
             // The scale is given too: a browser that had initial-scale=1 keeps it and would show only the left part.
-            // While the tag is still the phone one, innerWidth is the real width of the screen held sideways.
+            // While the tag is still the phone one and the page has already turned, innerWidth is the real width
+            // of the screen held sideways; right after the turn it is still the upright one, so the long side is used.
             const scaled = fit && longSide < DESIGN_WIDTH;
             const current = meta.getAttribute('content');
-            const deviceWidth = current === original && window.innerWidth < DESIGN_WIDTH ? window.innerWidth : longSide;
+            const turned = window.innerWidth > window.innerHeight;
+            const deviceWidth = current === original && turned && window.innerWidth < DESIGN_WIDTH ? window.innerWidth : longSide;
             const content = scaled ? `width=${DESIGN_WIDTH}, initial-scale=${(deviceWidth / DESIGN_WIDTH).toFixed(4)}` : original;
             if (!scaled && current === original) return;
             if (scaled && current?.startsWith(`width=${DESIGN_WIDTH},`)) return;
@@ -47,7 +59,8 @@ export function LandscapeFit() {
         apply();
         landscape.addEventListener('change', apply);
         touch.addEventListener('change', apply);
-        // Also the device's own turn event, for browsers that are slow to report the media query
+        // Also the device's own turn events, for browsers that are slow to report the media query
+        window.screen.orientation?.addEventListener('change', apply);
         window.addEventListener('orientationchange', apply);
         // A replaced or rewritten viewport tag gets the setting again
         const headWatch = new MutationObserver(apply);
@@ -56,6 +69,7 @@ export function LandscapeFit() {
             headWatch.disconnect();
             landscape.removeEventListener('change', apply);
             touch.removeEventListener('change', apply);
+            window.screen.orientation?.removeEventListener('change', apply);
             window.removeEventListener('orientationchange', apply);
             root.classList.remove('fit-screen');
             viewportTag()?.setAttribute('content', original);
