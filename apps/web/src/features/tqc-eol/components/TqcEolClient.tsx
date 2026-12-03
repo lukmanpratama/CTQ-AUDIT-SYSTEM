@@ -34,6 +34,8 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
 
     const [tqcData, setTqcData] = useState<any>(null);
     const [loadingData, setLoadingData] = useState(false);
+    // Shown instead of "loading" when the API could not be reached, so the page doesn't wait forever
+    const [loadError, setLoadError] = useState(false);
 
     // Cross filter: clicking a day dims the other days on the Pass Rate chart (like Summary)
     // and filters the donut, defect rate, Defect CTQ chart and totals to that day.
@@ -48,14 +50,18 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
             try {
                 // Fetch minimum data to get available tabs irrespective of current cell
                 const res = await apiClient.get<any>(`/rqc/tqc-eol-summary?modelId=${modelId}`);
-                if (res && res.tabs) {
-                    setTabs(res.tabs);
-                    if (res.tabs.length > 0) {
-                        setActiveTab(res.tabs[0]);
-                    }
+                const found: string[] = res?.tabs || [];
+                setTabs(found);
+                setLoadError(false);
+                if (found.length > 0) {
+                    setActiveTab(found[0]);
+                } else {
+                    // No TQC data for this model: no cell to pick, so this (empty) summary is all there is
+                    setTqcData(res || {});
                 }
             } catch (error) {
                 console.error("Failed to fetch tabs:", error);
+                setLoadError(true);
             } finally {
                 setLoadingTabs(false);
             }
@@ -81,8 +87,10 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
 
                 const res = await apiClient.get<any>(url);
                 setTqcData(res);
+                setLoadError(false);
             } catch (error) {
                 console.error("Failed to fetch TQC data:", error);
+                if (!background) setLoadError(true);
             } finally {
                 setLoadingData(false);
             }
@@ -138,6 +146,9 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
     };
 
     const passRate = viewData?.averagePassRate ?? 100;
+    // Nothing checked in this selection, or nothing loaded: no rate to show (the API reports 100% pass then)
+    const noData = !(viewData?.qtyChecking > 0);
+    const waitingText = loadError ? 'Gagal memuat data TQC. Muat ulang halaman untuk mencoba lagi.' : 'Memuat data...';
 
     return (
         <div className="relative flex min-h-[calc(100vh-2rem)] flex-col bg-white text-gray-900 fit-page">
@@ -156,7 +167,9 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
             <div className="flex flex-col gap-4 p-3 lg:p-4 fit:min-h-0 fit:flex-1 fit:gap-2 fit:p-2">
                 {/* Cells and date range */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Tabs label="Cell" items={tabs.map(cell => ({ value: cell, label: cell }))} value={activeTab} onChange={setActiveTab} />
+                    {!loadingTabs && tabs.length === 0
+                        ? <span className="text-sm text-gray-500">{loadError ? 'Gagal memuat daftar cell.' : 'Belum ada data TQC End of Line untuk model ini.'}</span>
+                        : <Tabs label="Cell" items={tabs.map(cell => ({ value: cell, label: cell }))} value={activeTab} onChange={setActiveTab} />}
                     <div className="w-full sm:ml-auto sm:w-auto">
                         <DateRangeFilter start={startDate} end={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
                     </div>
@@ -170,8 +183,8 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                 <PieChart>
                                     <Pie
                                         data={[
-                                            { name: 'Pass', value: passRate },
-                                            { name: 'Fail', value: 100 - passRate }
+                                            { name: 'Pass', value: noData ? 0 : passRate },
+                                            { name: 'Fail', value: noData ? 100 : 100 - passRate }
                                         ]}
                                         cx="50%"
                                         cy="50%"
@@ -188,7 +201,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl fit:text-lg">{formatRate(passRate)}</span>
+                                <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl fit:text-lg">{noData ? '–' : formatRate(passRate)}</span>
                             </div>
                         </div>
                     </Panel>
@@ -199,7 +212,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                         action={activeDay && <FilterChip onClear={() => setActiveDay(null)}>{formatDate(activeDay.label)}</FilterChip>}
                     >
                         <div className="min-h-0 flex-1">
-                            <PassRateTrendChart data={passRateData} selected={activeDay?.label ?? null} onClick={handleLineChartClick} emptyText={tqcData ? undefined : 'Memuat data...'} />
+                            <PassRateTrendChart data={passRateData} selected={activeDay?.label ?? null} onClick={handleLineChartClick} emptyText={tqcData ? undefined : waitingText} />
                         </div>
                     </Panel>
                 </div>
@@ -209,13 +222,13 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                     <span className="text-sm font-bold uppercase tracking-wide text-navy-700">
                         TQC Defect Rate CTQ{activeDay ? ` (${formatDate(activeDay.label)})` : ''}
                     </span>
-                    <span className="text-3xl font-semibold tabular-nums text-danger fit:text-2xl">{formatRate(viewData?.averageDefectRate || 0)}</span>
+                    <span className="text-3xl font-semibold tabular-nums text-danger fit:text-2xl">{noData ? '–' : formatRate(viewData?.averageDefectRate || 0)}</span>
                 </div>
 
                 {/* Bottom Row */}
                 <div className="flex flex-col gap-4 lg:h-[360px] lg:flex-row fit:h-auto fit:min-h-0 fit:flex-[3] fit:gap-2">
                     <Panel title="Defect CTQ" className="h-[360px] min-w-0 lg:h-auto lg:flex-[3]">
-                        {!viewData?.topDefects?.length ? <EmptyState>{viewData ? 'Belum ada data defect.' : 'Memuat data...'}</EmptyState> : (
+                        {!viewData?.topDefects?.length ? <EmptyState>{viewData ? 'Belum ada data defect.' : waitingText}</EmptyState> : (
                         <>
                         <OffScaleLimits className="mb-1" axisMax={defectAxis.domain[1]} limits={[{ name: 'defect limit', value: DAILY_DEFECT_LIMIT }]} />
 
