@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../../lib/api-client';
+import { formatWeek } from '../../../lib/format-date';
 
 interface CapData {
     id: string;
@@ -90,7 +91,7 @@ export function CapDefectTrendModal({ isOpen, onClose, modelId, startDate, endDa
                                         </div>
                                         <div className="flex flex-col items-end">
                                             <span className="bg-[#DC2626] text-white text-[10px] font-bold px-2 py-0.5 rounded-sm">{cap.qtyDefect} QTY</span>
-                                            <span className="text-gray-400 text-[9px] mt-0.5">{cap.weekStr}</span>
+                                            <span className="text-gray-400 text-[9px] mt-0.5">{formatWeek(cap.weekStr)}</span>
                                         </div>
                                     </div>
                                     <div className="p-3 flex flex-col gap-3 text-xs flex-1">

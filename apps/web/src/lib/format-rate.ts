@@ -14,3 +14,8 @@ export function roundRate(value: number): number {
 export function formatRate(value: number): string {
     return `${roundRate(value).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
 }
+
+/** Axis tick: same notation without forced decimals ("5%", "99,25%", "0,004%"). */
+export function formatAxisRate(value: number): string {
+    return `${Number(value || 0).toLocaleString('id-ID', { maximumFractionDigits: 4 })}%`;
+}

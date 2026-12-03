@@ -17,6 +17,10 @@ import {
 import { apiClient } from '../../../lib/api-client';
 import { tqcRowMatchesModel } from '../../../lib/model-label';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { formatAxisRate, formatRate, roundRate } from '../../../lib/format-rate';
+import { formatDateRange } from '../../../lib/format-date';
+import { DAILY_DEFECT_LIMIT, scaleWithLimits } from '../../../lib/chart-scale';
+import { limitTag, OffScaleLimits } from '../../../components/charts/LimitLine';
 
 const CustomBarLabel = (props: any) => {
     const { x, y, width, value } = props;
@@ -29,23 +33,8 @@ const CustomBarLabel = (props: any) => {
             fontSize={11}
             fontWeight="600"
         >
-            {`${value}%`}
+            {formatRate(value)}
         </text>
-    );
-};
-
-const CustomReferenceLabel = (props: any) => {
-    const { viewBox } = props;
-    const { x, y } = viewBox;
-    const w = 150;
-    const h = 24;
-    return (
-        <g>
-            <rect x={x + 20} y={y - h / 2} width={w} height={h} fill="#93C5FD" />
-            <text x={x + 20 + w / 2} y={y + 4} fill="#1E3A8A" fontSize={12} fontWeight="bold" textAnchor="middle">
-                DEFECT LIMIT {'>'} 20%
-            </text>
-        </g>
     );
 };
 
@@ -180,7 +169,7 @@ function CtqDashboardInner() {
                     const calculated = Object.keys(defectInstances).map(name => {
                         const { totalDefect } = defectInstances[name];
                         const rate = globalTqcTotalChecking > 0 ? (totalDefect / globalTqcTotalChecking) * 100 : 0;
-                        return { name, defectRate: parseFloat(rate.toFixed(2)) };
+                        return { name, defectRate: roundRate(rate) };
                     });
 
                     calculated.sort((a, b) => b.defectRate - a.defectRate);
@@ -231,7 +220,7 @@ function CtqDashboardInner() {
                     const calculated = Object.keys(defectInstancesRqc).map(name => {
                         const { totalDefect } = defectInstancesRqc[name];
                         const rate = globalRqcTotalChecking > 0 ? (totalDefect / globalRqcTotalChecking) * 100 : 0;
-                        return { name, defectRate: parseFloat(rate.toFixed(2)) };
+                        return { name, defectRate: roundRate(rate) };
                     });
 
                     calculated.sort((a, b) => b.defectRate - a.defectRate);
@@ -262,6 +251,9 @@ function CtqDashboardInner() {
         setEndDate('');
         setIsDateFilterOpen(false);
     };
+
+    // The axis follows the data, so small rates stay readable
+    const defectAxis = scaleWithLimits(chartData.map(d => d.defectRate), [DAILY_DEFECT_LIMIT]);
 
     return (
         <div className="min-h-[calc(100vh-2rem)] bg-gray-50 flex flex-col font-sans">
@@ -329,7 +321,7 @@ function CtqDashboardInner() {
                                 onClick={() => setIsDateFilterOpen(!isDateFilterOpen)}
                                 className="bg-navy-700 hover:bg-navy-600 text-white px-5 py-2.5 rounded-md font-semibold text-sm shadow-sm flex items-center gap-2 min-w-[200px] justify-between"
                             >
-                                {startDate || endDate ? `${startDate || 'Start'} - ${endDate || 'End'}` : 'Pilih rentang tanggal'}
+                                {startDate || endDate ? formatDateRange(startDate, endDate) : 'Pilih rentang tanggal'}
                                 <ChevronDown className="w-4 h-4 ml-2" />
                             </button>
 
@@ -376,6 +368,8 @@ function CtqDashboardInner() {
                                     Belum ada data {activeTab} {activeTab === 'TQC' ? 'Assembly' : ''} untuk {modelId ? 'model ini' : 'rentang waktu yang dipilih'}.{modelId ? '' : ' Silakan pilih model terlebih dahulu.'}
                                 </div>
                             ) : (
+                                <>
+                                <OffScaleLimits className="-mt-6 mb-2" axisMax={defectAxis.domain[1]} limits={[{ name: 'defect limit', value: DAILY_DEFECT_LIMIT }]} />
                                 <ResponsiveContainer width="100%" height="100%" minHeight={450}>
                                     <BarChart
                                         data={chartData}
@@ -392,9 +386,9 @@ function CtqDashboardInner() {
                                             tickFormatter={(val) => val.length > 30 ? val.substring(0, 30) + '...' : val}
                                         />
                                         <YAxis
-                                            tickFormatter={(value) => `${value}%`}
-                                            domain={[0, (dataMax: number) => Math.max(dataMax * 1.2, 25)]}
-                                            ticks={[0, 5, 10, 15, 20]}
+                                            tickFormatter={formatAxisRate}
+                                            domain={defectAxis.domain}
+                                            ticks={defectAxis.ticks}
                                             tick={{ fontSize: 11, fill: '#4B5563' }}
                                             axisLine={false}
                                             tickLine={false}
@@ -402,10 +396,10 @@ function CtqDashboardInner() {
                                         />
 
                                         <ReferenceLine
-                                            y={20}
+                                            y={DAILY_DEFECT_LIMIT}
                                             stroke="#60A5FA"
                                             strokeDasharray="5 5"
-                                            label={<CustomReferenceLabel />}
+                                            label={limitTag(`DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, '#1E3A8A')}
                                         />
 
                                         <Bar dataKey="defectRate" fill="#FA4646" barSize={34}>
@@ -413,6 +407,7 @@ function CtqDashboardInner() {
                                         </Bar>
                                     </BarChart>
                                 </ResponsiveContainer>
+                                </>
                             )
                         ) : (
                             <div className="flex items-center justify-center h-full w-full text-gray-400">Loading Chart...</div>

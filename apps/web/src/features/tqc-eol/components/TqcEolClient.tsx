@@ -5,6 +5,10 @@ import { useRouter } from 'next/navigation';
 import { apiClient } from '../../../lib/api-client';
 import { PieChart, Pie, Cell, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, LabelList, Tooltip } from 'recharts';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { formatAxisRate, formatRate } from '../../../lib/format-rate';
+import { formatDate } from '../../../lib/format-date';
+import { DAILY_DEFECT_LIMIT, passRateScale, scaleWithLimits } from '../../../lib/chart-scale';
+import { limitTag, OffScaleLimits } from '../../../components/charts/LimitLine';
 
 // Per-defect rates are tiny (e.g. 7 / 10.560 = 0,0663%), so they are shown with up to 4 decimals
 // instead of being rounded to 2; that way the bars add up to the TQC Defect Rate CTQ.
@@ -113,6 +117,10 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
     const viewData = activeDay && dayData ? dayData : tqcData;
     const isFaded = (label: string) => !!activeDay && label !== activeDay.label;
 
+    // Axes follow the data
+    const passRateAxis = passRateScale(passRateData.map(d => d.passRate));
+    const defectAxis = scaleWithLimits((viewData?.topDefects || []).map((d: any) => d.absoluteVal), [DAILY_DEFECT_LIMIT]);
+
     const handleLineChartClick = (e: any) => {
         const label = e?.activeLabel ?? e?.activePayload?.[0]?.payload?.date;
         const point = passRateData.find(d => d.date === label);
@@ -124,9 +132,9 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
         if (active && payload && payload.length) {
             return (
                 <div className="bg-white border text-gray-800 p-2 shadow-lg rounded text-xs">
-                    <p className="font-bold mb-1 border-b pb-1 text-center">{label}</p>
+                    <p className="font-bold mb-1 border-b pb-1 text-center">{formatDate(label)}</p>
                     <p className="text-[#2482E4] font-semibold flex justify-between gap-4">
-                        <span>PASS RATE</span> <span>{payload[0].value.toFixed(2).replace('.', ',')}%</span>
+                        <span>PASS RATE</span> <span>{formatRate(payload[0].value)}</span>
                     </p>
                 </div>
             );
@@ -224,7 +232,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                         </ResponsiveContainer>
                         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <span className="text-[#06C258] text-3xl font-medium tracking-tight">
-                                {(viewData?.averagePassRate ?? 100).toFixed(2).replace('.', ',')}%
+                                {formatRate(viewData?.averagePassRate ?? 100)}
                             </span>
                         </div>
                     </div>
@@ -241,7 +249,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                             onClick={() => setActiveDay(null)}
                             className="absolute top-3 right-4 z-10 bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded shadow hover:bg-red-200"
                         >
-                            Clear Filter: {activeDay.label} ✕
+                            Clear Filter: {formatDate(activeDay.label)} ✕
                         </button>
                     )}
                     <ResponsiveContainer width="100%" height="100%">
@@ -263,21 +271,23 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                             fillOpacity={isFaded(payload.value) ? 0.3 : 1}
                                             fontWeight={selected ? 'bold' : 'normal'}
                                         >
-                                            {payload.value}
+                                            {formatDate(payload.value)}
                                         </text>
                                     );
                                 }}
                                 axisLine={true}
                                 tickLine={true}
                                 interval={0}
+                                // Keeps the first and last value labels clear of the axis and the card edge
+                                padding={{ left: 24, right: 12 }}
                             />
                             <YAxis
-                                domain={[0, 150]}
-                                ticks={[0, 50, 100, 150]}
+                                domain={passRateAxis.domain}
+                                ticks={passRateAxis.ticks}
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 10, fill: '#666' }}
-                                tickFormatter={(val) => `${val}%`}
+                                tickFormatter={formatAxisRate}
                                 label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: '#999', fontWeight: 'bold' } }}
                             />
                             <Line
@@ -324,7 +334,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                                 fillOpacity={item && isFaded(item.date) ? 0.2 : 1}
                                                 fontWeight={selected ? 'bold' : 'normal'}
                                             >
-                                                {`${Number(value).toFixed(2).replace('.', ',')}%`}
+                                                {formatRate(value)}
                                             </text>
                                         );
                                     }}
@@ -338,10 +348,10 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
             {/* Defect Rate Bar (Middle) */}
             <div className="flex border border-gray-200 rounded shadow-sm bg-white p-4 items-center justify-center h-[70px]">
                 <div className="text-[#4CAF50] font-bold text-xl uppercase tracking-wide mr-4">
-                    TQC DEFECT RATE CTQ{activeDay ? ` (${activeDay.label})` : ''}
+                    TQC DEFECT RATE CTQ{activeDay ? ` (${formatDate(activeDay.label)})` : ''}
                 </div>
                 <div className="text-[#E53935] font-normal text-3xl tracking-wider">
-                    {(viewData?.averageDefectRate || 0).toFixed(2).replace('.', ',')}%
+                    {formatRate(viewData?.averageDefectRate || 0)}
                 </div>
             </div>
 
@@ -351,11 +361,9 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 <div className="flex-[3] border border-gray-200 rounded shadow-sm bg-white p-4 flex flex-col relative">
                     <h3 className="text-center font-bold text-gray-800 text-sm uppercase tracking-wide mb-4">DEFECT CTQ</h3>
 
-                    <div className="absolute left-[30px] top-[70px] bg-[#00BCD4]/70 text-white text-[10px] font-bold px-2 py-0.5 z-10 whitespace-nowrap rounded-sm">
-                        DEFECT LIMIT &gt; 20%
-                    </div>
+                    <OffScaleLimits className="-mt-3 mb-1" axisMax={defectAxis.domain[1]} limits={[{ name: 'defect limit', value: DAILY_DEFECT_LIMIT }]} />
 
-                    <div className="flex-1 w-full relative">
+                    <div className="flex-1 w-full relative min-h-0">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={viewData?.topDefects || []} margin={{ left: 10, right: 10, top: 20, bottom: 20 }}>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -386,8 +394,8 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                         );
                                     }}
                                 />
-                                <YAxis type="number" domain={[0, 20]} ticks={[0, 5, 10, 15, 20]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 9 }} axisLine={true} tickLine={false} />
-                                <ReferenceLine y={20} stroke="#00BCD4" strokeDasharray="5 5" strokeWidth={2} />
+                                <YAxis type="number" domain={defectAxis.domain} ticks={defectAxis.ticks} tickFormatter={formatAxisRate} tick={{ fontSize: 9 }} axisLine={true} tickLine={false} />
+                                <ReferenceLine y={DAILY_DEFECT_LIMIT} stroke="#00BCD4" strokeDasharray="5 5" strokeWidth={2} label={limitTag(`DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, '#0E7490')} />
                                 <Bar dataKey="absoluteVal" fill="#D32F2F" maxBarSize={120}>
                                     <LabelList dataKey="absoluteVal" position="top" formatter={(v: any) => formatDefectRate(v)} fill="#D32F2F" fontSize={12} fontWeight="bold" dy={-10} />
                                 </Bar>

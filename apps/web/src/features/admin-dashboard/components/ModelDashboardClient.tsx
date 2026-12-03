@@ -10,6 +10,8 @@ import { WeeklyDefectRateChart } from './WeeklyDefectRateChart';
 import { ProcessDefectCharts } from './ProcessDefectCharts';
 import { CapDefectTrendModal } from './CapDefectTrendModal';
 import { modelLabel } from '../../../lib/model-label';
+import { roundRate } from '../../../lib/format-rate';
+import { formatDate, formatDateRange, formatWeek } from '../../../lib/format-date';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 import { BrandLogo } from '../../../components/BrandLogo';
 
@@ -177,11 +179,11 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
             const avgDefTqc = sumDefectTqc / count;
             const overall = sumPassRate / count;
 
-            setTotalPassRate(Math.round((overall + Number.EPSILON) * 100) / 100);
-            setPassRateRqc(Math.round(((100 - avgDefRqc) + Number.EPSILON) * 100) / 100);
-            setPassRateTqc(Math.round(((100 - avgDefTqc) + Number.EPSILON) * 100) / 100);
-            setDefectRateRqc(Math.round((avgDefRqc + Number.EPSILON) * 100) / 100);
-            setDefectRateTqc(Math.round((avgDefTqc + Number.EPSILON) * 100) / 100);
+            setTotalPassRate(roundRate(overall));
+            setPassRateRqc(roundRate(100 - avgDefRqc));
+            setPassRateTqc(roundRate(100 - avgDefTqc));
+            setDefectRateRqc(roundRate(avgDefRqc));
+            setDefectRateTqc(roundRate(avgDefTqc));
         }
 
         // Recompute Weekly Trend from filteredData dynamically
@@ -212,7 +214,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                 if (weeklyAggregator.has(w.week)) {
                     const stats = weeklyAggregator.get(w.week)!;
                     const defectRate = stats.count > 0 ? (stats.sum / stats.count) : 0;
-                    return { ...w, defectRate: Number(defectRate.toFixed(2)) };
+                    return { ...w, defectRate: roundRate(defectRate) };
                 }
                 return { ...w, defectRate: 0 };
             });
@@ -268,7 +270,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         {/* Active Filter Clear Button (if active) */}
                         {activeFilter && (
                             <button onClick={() => setActiveFilter(null)} className="absolute top-[210px] left-0 bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded shadow hover:bg-red-200 z-50">
-                                Clear Filter: {activeFilter.label} ✕
+                                Clear Filter: {activeFilter.type === 'week' ? formatWeek(activeFilter.label) : formatDate(activeFilter.label)} ✕
                             </button>
                         )}
 
@@ -325,7 +327,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                                     className="w-full h-full bg-navy-600 hover:bg-navy-700 text-white font-bold py-2.5 px-4 rounded-md shadow-md text-sm flex items-center justify-between transition-colors"
                                 >
                                     <span className="truncate flex-1 text-left">
-                                        {globalStartDate || globalEndDate ? `${globalStartDate || 'Start'} - ${globalEndDate || 'End'}` : 'Pilih rentang tanggal'}
+                                        {globalStartDate || globalEndDate ? formatDateRange(globalStartDate, globalEndDate) : 'Pilih rentang tanggal'}
                                     </span>
                                     <ChevronDown className="w-4 h-4 shrink-0 ml-1" />
                                 </button>

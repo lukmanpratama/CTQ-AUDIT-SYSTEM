@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { formatRate } from '../../../lib/format-rate';
 
 interface DefectItem {
     defectName: string;
@@ -54,7 +55,7 @@ export function ProcessDefectModal({ process, onClose }: ProcessDefectModalProps
                     <div>
                         <h2 className="text-lg font-bold text-gray-900 uppercase">{process.processName}</h2>
                         <p className="text-sm text-gray-500 mt-0.5">
-                            Defect Rate: <span className="font-semibold text-red-600">{process.defectRate.toFixed(2)}%</span>
+                            Defect Rate: <span className="font-semibold text-red-600">{formatRate(process.defectRate)}</span>
                             <span className="mx-2">|</span>
                             Total Checking: <span className="font-semibold">{process.totalChecking}</span>
                             <span className="mx-2">|</span>

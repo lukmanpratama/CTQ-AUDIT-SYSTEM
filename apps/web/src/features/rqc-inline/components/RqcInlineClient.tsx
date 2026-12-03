@@ -3,8 +3,11 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 // Rates: 2 decimals, above half up, exact half down (2,058 -> 2,06; 2,055 -> 2,05)
-import { formatRate, roundRate } from '../../../lib/format-rate';
-import { PieChart, Pie, Cell, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, LabelList, Tooltip } from 'recharts';
+import { formatAxisRate, formatRate, roundRate } from '../../../lib/format-rate';
+import { formatDate } from '../../../lib/format-date';
+import { DAILY_DEFECT_LIMIT, WEEKLY_DEFECT_LIMIT, passRateScale, scaleWithLimits, zeroBasedScale } from '../../../lib/chart-scale';
+import { limitTag, OffScaleLimits } from '../../../components/charts/LimitLine';
+import { PieChart,Pie, Cell, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, LabelList, Tooltip } from 'recharts';
 import { apiClient } from '../../../lib/api-client';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 
@@ -390,6 +393,14 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     const morningData = [{ name: 'MORNING', checking: totRqcCheckingMorning, defect: totRqcDefectMorning }];
     const afternoonData = [{ name: 'AFTERNOON', checking: totRqcCheckingAfternoon, defect: totRqcDefectAfternoon }];
 
+    // Axes follow the data
+    const passRateAxis = passRateScale(passRateData.map((d: any) => d.passRate));
+    const pctAxis = scaleWithLimits(pctTreatmentData.map(d => d.absoluteVal), [WEEKLY_DEFECT_LIMIT, DAILY_DEFECT_LIMIT]);
+    const detailAxis = zeroBasedScale(detailDefectData.map(d => d.value), { integer: true });
+    // A tag goes on the side of its line that has room
+    const limitAnchor = (limit: number) => (limit / pctAxis.domain[1] > 0.5 ? 'end' as const : 'start' as const);
+    const limitInView = pctAxis.domain[1] >= WEEKLY_DEFECT_LIMIT;
+
     // The big center defect rate box: total Qty Defect / total Qty Check (e.g. 2 / 80 = 2,5%).
     // It used to average the per-process percentages, which gave 1,25% for that same data.
     const overallDefectRate = focusChecking > 0 ? (focusDefect / focusChecking) * 100 : 0;
@@ -405,11 +416,11 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             const dataDate = payload[0].payload.date;
             return (
                 <div className="bg-white p-3 border border-gray-200 rounded shadow-lg text-xs min-w-[150px] z-50">
-                    <p className="font-bold text-gray-800 mb-2 border-b pb-2">{label || dataDate}</p>
+                    <p className="font-bold text-gray-800 mb-2 border-b pb-2">{formatDate(label || dataDate)}</p>
                     {payload.map((entry: any, index: number) => (
                         <div key={index} className="flex justify-between items-center gap-4 py-1">
                             <span style={{ color: entry.color || entry.stroke }} className="font-semibold uppercase">{entry.name === 'passRate' ? 'Pass Rate' : entry.name}</span>
-                            <span style={{ color: entry.color || entry.stroke }} className="font-bold">{entry.value}%</span>
+                            <span style={{ color: entry.color || entry.stroke }} className="font-bold">{formatRate(entry.value)}</span>
                         </div>
                     ))}
                 </div>
@@ -574,7 +585,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             onClick={() => setActiveDateFilter(null)}
                             className="absolute top-3 right-4 z-10 bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded shadow hover:bg-red-200"
                         >
-                            Clear Filter: {activeDateFilter} ✕
+                            Clear Filter: {formatDate(activeDateFilter)} ✕
                         </button>
                     )}
                     <ResponsiveContainer width="100%" height="100%">
@@ -596,21 +607,23 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                                             fillOpacity={isFaded(payload.value) ? 0.3 : 1}
                                             fontWeight={selected ? 'bold' : 'normal'}
                                         >
-                                            {payload.value}
+                                            {formatDate(payload.value)}
                                         </text>
                                     );
                                 }}
                                 axisLine={true}
                                 tickLine={true}
                                 interval={0}
+                                // Keeps the first and last value labels clear of the axis and the card edge
+                                padding={{ left: 24, right: 12 }}
                             />
                             <YAxis
-                                domain={[0, 150]}
-                                ticks={[0, 50, 100, 150]}
+                                domain={passRateAxis.domain}
+                                ticks={passRateAxis.ticks}
                                 axisLine={false}
                                 tickLine={false}
                                 tick={{ fontSize: 10, fill: '#666' }}
-                                tickFormatter={(val) => `${val}%`}
+                                tickFormatter={formatAxisRate}
                                 label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', style: { fontSize: 11, fill: '#999', fontWeight: 'bold' } }}
                             />
                             <Line
@@ -673,7 +686,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             <div className="flex border border-gray-200 rounded shadow-sm bg-white p-4 items-center justify-between">
                 <div className="flex-1 flex justify-center">
                     <div className="bg-[#F0F2F5] px-10 py-3 rounded-md border border-gray-200 flex items-center gap-6">
-                        <span className="text-[#06C258] font-bold text-lg uppercase tracking-wide">{currentCell} {effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''} DEFECT RATE {activeDateFilter ? `(${activeDateFilter})` : ''}</span>
+                        <span className="text-[#06C258] font-bold text-lg uppercase tracking-wide">{currentCell} {effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''} DEFECT RATE {activeDateFilter ? `(${formatDate(activeDateFilter)})` : ''}</span>
                         <span className="text-[#FF9800] font-normal text-2xl tracking-wider">{formatRate(overallDefectRate)}</span>
                     </div>
                 </div>
@@ -699,21 +712,21 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             Clear Filter: {activeProcess} ✕
                         </button>
                     )}
-                    <div className="absolute right-[5px] top-[40px] bg-[#06C258]/20 border-b border-[#06C258] text-[#06C258] text-[9px] font-bold px-2 py-0.5 z-10 whitespace-nowrap">
-                        WEEKLY DEFECT LIMIT &gt; 5%
-                    </div>
-                    <div className="absolute right-[5px] top-[70px] bg-[#00BCD4]/20 border-b border-[#00BCD4] text-[#00BCD4] text-[9px] font-bold px-2 py-0.5 z-10 whitespace-nowrap">
-                        DAILY DEFECT LIMIT &gt; 20%
-                    </div>
-                    <div className="flex-1 w-full relative -left-8">
+                    <OffScaleLimits
+                        className="-mt-3 mb-1"
+                        axisMax={pctAxis.domain[1]}
+                        limits={[{ name: 'weekly', value: WEEKLY_DEFECT_LIMIT }, { name: 'daily', value: DAILY_DEFECT_LIMIT }]}
+                    />
+                    <div className="flex-1 w-full relative -left-8 min-h-0">
                         <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={pctTreatmentData} layout="vertical" margin={{ left: 10, right: 30 }}>
+                            <BarChart data={pctTreatmentData} layout="vertical" margin={{ left: 10, right: 30, top: limitInView ? 34 : 5 }}>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                                 <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ fontSize: '11px', borderRadius: '4px', border: '1px solid #ddd' }} formatter={(v: any) => [formatRate(v), 'Defect Rate']} />
-                                <XAxis type="number" domain={[0, 20]} ticks={[0, 5, 10, 15, 20]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 9 }} axisLine={true} tickLine={true} />
+                                <XAxis type="number" domain={pctAxis.domain} ticks={pctAxis.ticks} tickFormatter={formatAxisRate} tick={{ fontSize: 9 }} axisLine={true} tickLine={true} />
                                 <YAxis type="category" dataKey="name" tick={{ fontSize: 8, fill: '#666', fontWeight: 600 }} axisLine={{ stroke: '#ccc' }} tickLine={false} width={140} />
-                                <ReferenceLine x={5} stroke="#06C258" strokeDasharray="5 5" />
-                                <ReferenceLine x={20} stroke="#00BCD4" strokeDasharray="5 5" />
+                                {/* A line beyond the end of the axis is not drawn; OffScaleLimits names it instead */}
+                                <ReferenceLine x={WEEKLY_DEFECT_LIMIT} stroke="#06C258" strokeDasharray="5 5" label={limitTag(`WEEKLY DEFECT LIMIT >${WEEKLY_DEFECT_LIMIT}%`, '#047857', { anchor: limitAnchor(WEEKLY_DEFECT_LIMIT), raise: 16 })} />
+                                <ReferenceLine x={DAILY_DEFECT_LIMIT} stroke="#00BCD4" strokeDasharray="5 5" label={limitTag(`DAILY DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, '#0E7490', { anchor: limitAnchor(DAILY_DEFECT_LIMIT) })} />
                                 <Bar animationDuration={CHART_ANIMATION_MS} dataKey="absoluteVal" fill="#D32F2F" barSize={20} onClick={handleProcessClick} style={{ cursor: 'pointer' }}>
                                     {pctTreatmentData.map((entry: any) => (
                                         <Cell
@@ -750,7 +763,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             <BarChart data={detailDefectData} layout="vertical" margin={{ left: 10, right: 20, top: 10, bottom: 20 }}>
                                 <CartesianGrid strokeDasharray="3 3" horizontal={false} vertical={false} />
                                 <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ fontSize: '11px', borderRadius: '4px', border: '1px solid #ddd' }} />
-                                <XAxis type="number" domain={[0, 8]} ticks={[0, 2, 4, 6, 8]} axisLine={true} tickLine={true} tick={{ fontSize: 10 }} />
+                                <XAxis type="number" domain={detailAxis.domain} ticks={detailAxis.ticks} axisLine={true} tickLine={true} tick={{ fontSize: 10 }} />
                                 <YAxis type="category" dataKey="name" tick={{ fontSize: 9, fill: '#666', fontWeight: 500 }} axisLine={true} tickLine={false} width={100} />
                                 <Bar animationDuration={CHART_ANIMATION_MS} dataKey="value" fill="#D32F2F" barSize={20}>
                                     <LabelList dataKey="value" position="right" fill="#666" fontSize={10} fontWeight="bold" />
@@ -862,7 +875,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                                             {immediateActionData.map((row, idx) => (
                                                 <tr key={row.id} className="hover:bg-green-50 transition-colors">
                                                     <td className="px-4 py-3 font-semibold text-gray-500 hidden lg:table-cell">{idx + 1}</td>
-                                                    <td className="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">{new Date(row.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                                                    <td className="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">{formatDate(row.date)}</td>
                                                     <td className="px-4 py-3 text-gray-600 hidden md:table-cell">{row.checkingTime}</td>
                                                     <td className="px-4 py-3 font-bold text-red-600 break-words">{row.defectName}</td>
                                                     <td className="px-4 py-3 text-center">

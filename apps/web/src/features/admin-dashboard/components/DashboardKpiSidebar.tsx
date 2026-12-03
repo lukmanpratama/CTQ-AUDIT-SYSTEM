@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { X } from 'lucide-react';
+import { formatRate, roundRate } from '../../../lib/format-rate';
 
 interface DashboardKpiSidebarProps {
     modelId?: string;
@@ -34,7 +35,7 @@ function MiniDonutRow({ label, value, color, maxVal = 100 }: { label: string; va
                 />
             </svg>
             <span className="flex-1 font-semibold text-gray-600 text-sm">{label}</span>
-            <span className="text-base font-bold" style={{ color }}>{value.toFixed(2)}%</span>
+            <span className="text-base font-bold" style={{ color }}>{formatRate(value)}</span>
         </div>
     );
 }
@@ -50,7 +51,7 @@ export function DashboardKpiSidebar({
 }: DashboardKpiSidebarProps) {
     const router = useRouter();
     const displayedPassRate = passRate;
-    const avgDefectRate = Math.round((((defectRateRqc + defectRateTqc) / 2) + Number.EPSILON) * 100) / 100;
+    const avgDefectRate = roundRate((defectRateRqc + defectRateTqc) / 2);
 
     const data = [
         { name: 'Pass', value: displayedPassRate },
@@ -120,7 +121,7 @@ export function DashboardKpiSidebar({
                         </ResponsiveContainer>
                         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                             <span className="text-[#02C054] font-extrabold" style={{ fontSize: '14cqw' }}>
-                                {displayedPassRate.toFixed(2)}%
+                                {formatRate(displayedPassRate)}
                             </span>
                         </div>
                     </div>

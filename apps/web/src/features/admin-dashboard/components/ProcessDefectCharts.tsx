@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { apiClient } from '../../../lib/api-client';
 import { ProcessDefectModal } from './ProcessDefectModal';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { formatAxisRate, formatRate } from '../../../lib/format-rate';
 
 interface DefectItem {
     defectName: string;
@@ -41,9 +42,6 @@ function sectionScale(areas: AreaItem[]): number {
     const target = max * 1.15;
     return NICE_STEPS.find(s => s >= target) ?? Math.ceil(target / 10) * 10;
 }
-const axisLabel = (v: number) => `${Number(v.toFixed(2))}%`.replace('.', ',');
-
-
 
 function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaItem; onProcessClick: (proc: ProcessItem) => void; baseColor: string; scaleMax: number }) {
     const maxRate = scaleMax;
@@ -78,10 +76,10 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                                 />
                                 {proc.defectRate > 0 ? (
                                     <span className="text-sm font-bold text-gray-700 ml-1.5 leading-none whitespace-nowrap group-hover:text-navy-700">
-                                        {proc.defectRate.toFixed(2)}%
+                                        {formatRate(proc.defectRate)}
                                     </span>
                                 ) : (
-                                    <span className="text-sm font-bold ml-1.5 leading-none" style={{ color: baseColor }}>0%</span>
+                                    <span className="text-sm font-bold ml-1.5 leading-none" style={{ color: baseColor }}>{formatRate(0)}</span>
                                 )}
                             </div>
                         </div>
@@ -90,7 +88,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
             </div>
             {/* X-axis (the bar area is 85% wide so the value label always fits beside the longest bar) */}
             <div className="absolute bottom-2 left-0 right-0 flex justify-between text-[11px] text-gray-500 font-medium ml-[40%] pl-2 pr-[15%]">
-                <span>0%</span><span>{axisLabel(maxRate / 2)}</span><span>{axisLabel(maxRate)}</span>
+                <span>0%</span><span>{formatAxisRate(maxRate / 2)}</span><span>{formatAxisRate(maxRate)}</span>
             </div>
         </div>
     );
@@ -252,19 +250,19 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                         <div className="p-5 space-y-3">
                             <div className="flex justify-between items-center px-4 py-3 bg-green-50 rounded-lg border border-green-100">
                                 <span className="text-xs font-extrabold text-green-700 uppercase tracking-widest">Pass Rate</span>
-                                <span className="text-xl font-black text-green-600">{summaryModal.stats?.passRate?.toFixed(2)}%</span>
+                                <span className="text-xl font-black text-green-600">{formatRate(summaryModal.stats?.passRate)}</span>
                             </div>
                             <div className="flex justify-between items-center px-4 py-3 bg-red-50 rounded-lg border border-red-100">
                                 <span className="text-xs font-extrabold text-red-700 uppercase tracking-widest">Defect Rate</span>
-                                <span className="text-xl font-black text-red-600">{summaryModal.stats?.defectRate?.toFixed(2)}%</span>
+                                <span className="text-xl font-black text-red-600">{formatRate(summaryModal.stats?.defectRate)}</span>
                             </div>
                             <div className="flex justify-between items-center px-4 py-3 bg-gray-50 rounded-lg border border-gray-200 mt-2">
                                 <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Qty Checking</span>
-                                <span className="text-lg font-bold text-gray-800">{summaryModal.stats?.totalChecking?.toLocaleString()}</span>
+                                <span className="text-lg font-bold text-gray-800">{summaryModal.stats?.totalChecking?.toLocaleString('id-ID')}</span>
                             </div>
                             <div className="flex justify-between items-center px-4 py-3 bg-gray-50 rounded-lg border border-gray-200">
                                 <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Qty Defect</span>
-                                <span className="text-lg font-bold text-red-600">{summaryModal.stats?.totalDefect?.toLocaleString()}</span>
+                                <span className="text-lg font-bold text-red-600">{summaryModal.stats?.totalDefect?.toLocaleString('id-ID')}</span>
                             </div>
                         </div>
                     </div>
