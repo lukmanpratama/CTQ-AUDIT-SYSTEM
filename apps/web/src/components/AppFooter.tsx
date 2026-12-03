@@ -9,7 +9,7 @@ export function AppFooter({ className = '' }: { className?: string }) {
     <footer
       className={`h-8 fit:h-5 fit:text-[9px] shrink-0 flex items-center justify-center px-4 text-[11px] font-medium tracking-wider text-gray-400 select-none print:hidden ${className}`}
     >
-      DEVELOP BY QUALITY DIGITAL TEAM @2026
+      DEVELOP BY QUALITY DIGITAL TEAM ©2026
     </footer>
   );
 }
