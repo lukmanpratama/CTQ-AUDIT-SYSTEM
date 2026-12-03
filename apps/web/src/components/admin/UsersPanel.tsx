@@ -118,7 +118,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
     }, [cf.filtered, searchQuery]);
 
     const isFiltered = searchQuery.trim() !== '' || cf.activeCount > 0;
-    const pager = usePagination(filtered, { initialSize: 10, resetKey: [searchQuery, cf.filters, cf.sort] });
+    const pager = usePagination(filtered, { initialSize: 50, resetKey: [searchQuery, cf.filters, cf.sort] });
     const inputCls = 'admin-input';
 
     // A new search / filter / sort starts the selection over, so "Hapus Terpilih" only reaches rows in the list
@@ -206,7 +206,7 @@ export default function UsersPanel({ users, onChanged }: { users: any[]; onChang
                                 <th className="text-left py-3 px-4"><ColumnFilter {...cf.bind('namaUser', 'Nama')} /></th>
                                 <th className="text-left py-3 px-4 w-24"><ColumnFilter {...cf.bind('role', 'Role')} /></th>
                                 <th className="text-left py-3 px-4 w-24"><ColumnFilter {...cf.bind('status', 'Status')} /></th>
-                                <th className="text-right py-3 px-4 w-36">Aksi</th>
+                                <th className="text-right py-3 px-4 w-36">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">

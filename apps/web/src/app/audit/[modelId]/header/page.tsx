@@ -18,7 +18,7 @@ function HeaderPageChrome({ onBack, backLabel, children }: { onBack: () => void;
     return (
         <div className={isAdmin ? '-m-6 min-h-full bg-gray-50 flex flex-col pb-10' : 'min-h-[calc(100vh-9.5rem)] bg-gray-50 flex flex-col pb-20'}>
             {/* Top bar + Header / Inspection / Summary stepper stay pinned together while the form scrolls */}
-            <div className={`sticky ${isAdmin ? 'top-0' : 'top-14'} z-20 shadow-sm mb-6`}>
+            <div className={`sticky ${isAdmin ? '-top-6' : 'top-14'} z-20 shadow-sm mb-6`}>
                 {/* Inspectors get the back button in the app header; the bar stays for admins */}
                 {!isAdmin && <ShellBack label={backLabel} onClick={onBack} />}
                 <nav className={isAdmin ? 'bg-white px-4 py-4 flex items-center justify-between' : 'hidden'}>

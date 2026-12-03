@@ -37,7 +37,7 @@ export function RecentInspectionsTable({ data }: { data?: any[] }) {
         defectRate: { get: r => (r.defectRate !== null && r.defectRate !== undefined ? `${r.defectRate}%` : '') },
     });
     const displayData = cf.filtered;
-    const pager = usePagination(displayData, { initialSize: 10, resetKey: [cf.filters, cf.sort] });
+    const pager = usePagination(displayData, { initialSize: 50, resetKey: [cf.filters, cf.sort] });
     const F = (key: string, title: string) => <ColumnFilter {...cf.bind(key, title)} />;
 
     return (

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronDown, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, Edit2, Eye, Trash2 } from 'lucide-react';
 import { RqcImportButton } from '../../../features/rqc/components/RqcImportButton';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 import ColumnFilter, { ClearColumnFilters } from '../../../components/admin/ColumnFilter';
@@ -41,7 +41,7 @@ export default function AdminInspectionsPage() {
     const [filterEndDate, setFilterEndDate] = useState('');
     const [cols, setCols] = useState<ColumnFilters>({});
     // Rows per page in every model's table, and the column header the rows are sorted by (newest first without one)
-    const [pageSize, setPageSize] = useState(10);
+    const [pageSize, setPageSize] = useState(50);
     const [sort, setSort] = useState<ColumnSort>(null);
 
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -409,7 +409,8 @@ export default function AdminInspectionsPage() {
                                             <th className="px-5 py-3 font-semibold whitespace-nowrap">{FD('passRate', 'Pass Rate')}</th>
                                             <th className="px-5 py-3 font-semibold whitespace-nowrap">{FD('defectRate', 'Defect Rate')}</th>
                                             <th className="px-5 py-3 font-semibold whitespace-nowrap">{FD('status', 'Status')}</th>
-                                            <th className="px-5 py-3 font-semibold text-right">Action</th>
+                                            {/* Stays in view when the table scrolls sideways, like the CTQ Setup list */}
+                                            <th className="px-5 py-3 font-semibold text-right sticky right-0 z-20 bg-gray-50 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]">Action</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-100">
@@ -425,7 +426,7 @@ export default function AdminInspectionsPage() {
 
                                             return (
                                                 // CAP daily: a report with a defect above 20% is marked red
-                                                <tr key={h.rqcHeaderId} className={`transition-colors ${h.capCount > 0 ? 'bg-red-50 hover:bg-red-100 border-l-4 border-l-red-500' : 'hover:bg-gray-50'}`}>
+                                                <tr key={h.rqcHeaderId} className={`group transition-colors ${h.capCount > 0 ? 'bg-red-50 hover:bg-red-100 border-l-4 border-l-red-500' : 'hover:bg-gray-50'}`}>
                                                     <td className="px-5 py-3">
                                                         <SelectCheckbox
                                                             checked={selectedIds.includes(h.rqcHeaderId)}
@@ -459,19 +460,33 @@ export default function AdminInspectionsPage() {
                                                             <span className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">No Defect</span>
                                                         )}
                                                     </td>
-                                                    <td className="px-5 py-3 text-right">
-                                                        <div className="flex items-center justify-end gap-3 text-xs font-medium">
-                                                            <Link href={`/admin/inspections/${h.rqcHeaderId}`} className="text-navy-600 hover:text-navy-800 hover:underline">
+                                                    {/* Same action buttons as CTQ Setup; the cell keeps the row's colour while it covers the columns under it */}
+                                                    <td className={`px-5 py-3 text-right whitespace-nowrap sticky right-0 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)] transition-colors ${h.capCount > 0 ? 'bg-red-50 group-hover:bg-red-100' : 'bg-white group-hover:bg-gray-50'}`}>
+                                                        <div className="inline-flex gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
+                                                            <Link
+                                                                href={`/admin/inspections/${h.rqcHeaderId}`}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-gray-900 hover:bg-gray-100 border border-transparent hover:border-gray-200 rounded transition-colors"
+                                                                title="Lihat report"
+                                                            >
+                                                                <Eye className="w-3 h-3" aria-hidden />
                                                                 View
                                                             </Link>
                                                             {/* Opens the RQC edit wizard (header → inspection → summary), returning here afterwards */}
-                                                            <Link href={`/admin/inspections/${h.rqcHeaderId}/edit`} className="text-amber-600 hover:text-amber-800 hover:underline">
+                                                            <Link
+                                                                href={`/admin/inspections/${h.rqcHeaderId}/edit`}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-600 hover:text-navy-700 hover:bg-navy-50 border border-transparent hover:border-navy-200 rounded transition-colors"
+                                                                title="Edit report"
+                                                            >
+                                                                <Edit2 className="w-3 h-3" aria-hidden />
                                                                 Edit
                                                             </Link>
                                                             <button
+                                                                type="button"
                                                                 onClick={() => handleDelete(h.rqcHeaderId, group)}
-                                                                className="text-red-500 hover:text-red-700 hover:underline transition-colors"
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs text-gray-400 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 rounded transition-colors"
+                                                                title="Hapus report"
                                                             >
+                                                                <Trash2 className="w-3 h-3" aria-hidden />
                                                                 Delete
                                                             </button>
                                                         </div>

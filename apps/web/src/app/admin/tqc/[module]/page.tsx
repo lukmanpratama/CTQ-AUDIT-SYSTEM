@@ -140,7 +140,7 @@ export default function TqcModulePage({ params }: { params: Promise<{ module: st
         uspClassification: { get: r => r.uspClassification },
     });
     const filteredData = cf.filtered;
-    const pager = usePagination(filteredData, { initialSize: 10, resetKey: [moduleType, cf.filters, cf.sort] });
+    const pager = usePagination(filteredData, { initialSize: 50, resetKey: [moduleType, cf.filters, cf.sort] });
     const paginatedData = pager.pageRows;
     const F = (key: string, title: string) => <ColumnFilter {...cf.bind(key, title)} />;
 

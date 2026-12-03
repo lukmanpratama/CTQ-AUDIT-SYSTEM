@@ -155,7 +155,7 @@ function AuditSummaryInner(props: { params: Promise<{ headerId: string }>; searc
     return (
         <div className={isAdmin ? '-m-6 min-h-full bg-gray-50 flex flex-col relative' : 'min-h-[calc(100vh-9.5rem)] bg-gray-50 flex flex-col pb-44 relative'}>
             {/* Top bar + Header / Inspection / Summary stepper stay pinned together while the form scrolls */}
-            <div className={`sticky ${isAdmin ? 'top-0' : 'top-14'} z-20 shadow-sm mb-4`}>
+            <div className={`sticky ${isAdmin ? '-top-6' : 'top-14'} z-20 shadow-sm mb-4`}>
                 {/* Inspectors get the back button in the app header; the bar stays for admins */}
                 {!isAdmin && (
                     <ShellBack
@@ -399,7 +399,7 @@ function AuditSummaryInner(props: { params: Promise<{ headerId: string }>; searc
             </div>
 
             {/* Bottom Navigation */}
-            <div className={`${isAdmin ? 'sticky p-4 bottom-0' : 'fixed left-0 px-4 py-4 bottom-16'} w-full bg-white border-t z-10`}>
+            <div className={`${isAdmin ? 'sticky p-4 -bottom-6' : 'fixed left-0 px-4 py-4 bottom-16'} w-full bg-white border-t z-10`}>
                 <div className="max-w-2xl mx-auto w-full flex justify-between gap-4">
                     {viewOnly ? (
                         <button
