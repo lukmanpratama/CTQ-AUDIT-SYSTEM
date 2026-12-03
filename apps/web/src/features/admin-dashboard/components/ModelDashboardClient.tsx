@@ -223,20 +223,20 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
 
     return (
         <div
-            className="w-full bg-white text-gray-900 font-sans flex flex-col"
-            style={{ height: 'calc(100vh - 24px)', minHeight: '560px', overflow: 'auto' }}
+            className="w-full bg-white text-gray-900 font-sans flex flex-col lg:h-[calc(100vh-24px)] lg:min-h-[560px] lg:overflow-auto"
         >
-            <div className="flex-1 flex flex-col min-h-0" style={{ minWidth: '1000px' }}>
+            <div className="flex-1 flex flex-col lg:min-h-0">
                 <PageHeader title="Dashboard CTQ Audit" highlight={modelName} onBack={() => router.push('/dashboard-view')} />
 
                 {/* ===== TWO COLUMN MAIN CONTENT ===== */}
-                <div className="flex flex-1 gap-4 min-h-0 p-4">
+                {/* Phones and tablets: one column (the two wrappers dissolve and `order` sets the sequence) */}
+                <div className="flex flex-col gap-3 p-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-4 lg:p-4">
 
                     {/* LEFT COLUMN: Photo, CTQ types, KPIs, Weekly Chart */}
-                    <div className="flex flex-col gap-3 shrink-0 min-h-0 overflow-hidden" style={{ width: '22%', maxWidth: '300px' }}>
+                    <div className="contents lg:flex lg:min-h-0 lg:w-[22%] lg:max-w-[300px] lg:shrink-0 lg:flex-col lg:gap-3 lg:overflow-hidden">
 
                         {/* Model photo */}
-                        <div className="w-full shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center p-3">
+                        <div className="order-2 w-full shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center p-3 lg:order-none">
                             <img
                                 src={modelPicture}
                                 alt={modelName}
@@ -246,6 +246,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         </div>
 
                         {/* CTQ types and total pass rate */}
+                        <div className="order-2 flex h-[380px] flex-col lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
                         <DashboardKpiSidebar
                             modelId={modelId}
                             ctqData={ctqKpis}
@@ -256,9 +257,10 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                             defectRateRqc={defectRateRqc}
                             defectRateTqc={defectRateTqc}
                         />
+                        </div>
 
                         {/* Weekly Defect Chart */}
-                        <div className="shrink-0 relative min-w-0" style={{ height: '35%' }}>
+                        <div className="order-4 relative h-[260px] min-w-0 shrink-0 lg:order-none lg:h-[35%]">
                             <WeeklyDefectRateChart
                                 data={weeklyTrend}
                                 loading={!loaded}
@@ -290,18 +292,18 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                     </div>
 
                     {/* RIGHT COLUMN: Nav bar + Daily Chart + Process Charts */}
-                    <div className="flex flex-col flex-1 gap-3 min-w-0 min-h-0">
+                    <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-3">
                         {/* Filters on the left, the model's other dashboards on the right */}
-                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <div className="order-1 flex flex-wrap items-center gap-2 shrink-0 lg:order-none">
                             <DateRangeFilter start={globalStartDate} end={globalEndDate} onChange={changeDateRange} />
                             <SelectFilter
                                 label="Factory/Cell"
-                                className="w-52"
+                                className="w-full sm:w-52"
                                 value={globalCell}
                                 onChange={setGlobalCell}
                                 options={[{ value: '', label: 'Semua' }, ...availableFactoryCells.map(cell => ({ value: cell, label: cell }))]}
                             />
-                            <nav aria-label="Dashboard model" className="ml-auto flex flex-wrap gap-2">
+                            <nav aria-label="Dashboard model" className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap">
                                 {MODEL_PAGES.map(page => (
                                     <button
                                         key={page.path}
@@ -316,7 +318,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         </div>
 
                         {/* Daily Pass Rate Chart */}
-                        <div className="flex-1 min-h-0 overflow-hidden">
+                        <div className="order-3 h-[360px] overflow-hidden lg:order-none lg:h-auto lg:min-h-0 lg:flex-1">
                             <DailyPassRateChart
                                 data={activeFilter?.type === 'week'
                                     ? dailyTrend.filter((d: any) => {
@@ -346,7 +348,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         </div>
 
                         {/* Process Defect Charts */}
-                        <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-gray-200 p-2">
+                        <div className="order-5 rounded-lg border border-gray-200 p-2 lg:order-none lg:min-h-0 lg:flex-1 lg:overflow-hidden">
                             <ProcessDefectCharts
                                 modelId={modelId}
                                 startDate={activeFilter ? activeFilter.start : globalStartDate}

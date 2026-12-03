@@ -6,13 +6,13 @@ import { ChevronDown, X } from 'lucide-react';
 // The filter controls of the dashboard pages. Fields use the admin pages' .admin-inline-field /
 // .admin-btn classes (globals.css), so both sides of the app line up.
 
-const dateInput = 'w-32 cursor-pointer bg-transparent focus:outline-none';
+const dateInput = 'min-w-0 flex-1 cursor-pointer bg-transparent focus:outline-none sm:w-32 sm:flex-none';
 
 /** From / to, applied as soon as a date is picked. */
 export function DateRangeFilter({ start, end, onChange }: { start: string; end: string; onChange: (start: string, end: string) => void }) {
     return (
-        <div role="group" aria-label="Rentang tanggal" className="admin-inline-field w-fit shrink-0">
-            <span className="text-gray-500">Tanggal:</span>
+        <div role="group" aria-label="Rentang tanggal" className="admin-inline-field w-full sm:w-fit sm:shrink-0">
+            <span className="hidden text-gray-500 sm:inline">Tanggal:</span>
             <input type="date" aria-label="Tanggal awal" value={start} onChange={e => onChange(e.target.value, end)} className={dateInput} />
             <span className="text-gray-400" aria-hidden>–</span>
             <input type="date" aria-label="Tanggal akhir" value={end} onChange={e => onChange(start, e.target.value)} className={dateInput} />

@@ -9,6 +9,7 @@ import { formatAxisRate, formatRate } from '../../../lib/format-rate';
 import { formatDate } from '../../../lib/format-date';
 import { DAILY_DEFECT_LIMIT, scaleWithLimits } from '../../../lib/chart-scale';
 import { limitTag, OffScaleLimits } from '../../../components/charts/LimitLine';
+import { ScrollableChart } from '../../../components/charts/ScrollableChart';
 import { PassRateTrendChart } from '../../../components/charts/PassRateTrendChart';
 import { PageHeader } from '../../../components/dashboard/PageHeader';
 import { DateRangeFilter, FilterChip, Tabs } from '../../../components/dashboard/Filters';
@@ -152,18 +153,18 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 </div>
             )}
 
-            <div className="flex flex-col gap-4 p-4">
+            <div className="flex flex-col gap-4 p-3 lg:p-4">
                 {/* Cells and date range */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Tabs label="Cell" items={tabs.map(cell => ({ value: cell, label: cell }))} value={activeTab} onChange={setActiveTab} />
-                    <div className="ml-auto">
+                    <div className="w-full sm:ml-auto sm:w-auto">
                         <DateRangeFilter start={startDate} end={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
                     </div>
                 </div>
 
                 {/* Pass Rate: average and per day */}
-                <div className="flex h-[280px] gap-4">
-                    <Panel title="Pass Rate" className="w-[300px] shrink-0">
+                <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row">
+                    <Panel title="Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0">
                         <div className="relative min-h-0 flex-1">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -187,14 +188,14 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <span className="text-3xl font-semibold tabular-nums text-success">{formatRate(passRate)}</span>
+                                <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl">{formatRate(passRate)}</span>
                             </div>
                         </div>
                     </Panel>
 
                     <Panel
                         title="Pass Rate per Hari"
-                        className="flex-1"
+                        className="h-[300px] min-w-0 lg:h-auto lg:flex-1"
                         action={activeDay && <FilterChip onClear={() => setActiveDay(null)}>{formatDate(activeDay.label)}</FilterChip>}
                     >
                         <div className="min-h-0 flex-1">
@@ -212,13 +213,14 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 </div>
 
                 {/* Bottom Row */}
-                <div className="flex h-[360px] gap-4">
-                    <Panel title="Defect CTQ" className="flex-[3]">
+                <div className="flex flex-col gap-4 lg:h-[360px] lg:flex-row">
+                    <Panel title="Defect CTQ" className="h-[360px] min-w-0 lg:h-auto lg:flex-[3]">
                         {!viewData?.topDefects?.length ? <EmptyState>{viewData ? 'Belum ada data defect.' : 'Memuat data...'}</EmptyState> : (
                         <>
                         <OffScaleLimits className="mb-1" axisMax={defectAxis.domain[1]} limits={[{ name: 'defect limit', value: DAILY_DEFECT_LIMIT }]} />
 
                         <div className="min-h-0 w-full flex-1">
+                            <ScrollableChart points={viewData.topDefects.length} perPoint={96}>
                             <ResponsiveContainer width="100%" height="100%">
                                 <BarChart data={viewData.topDefects} margin={{ left: 0, right: 10, top: 24, bottom: 4 }}>
                                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLOR.grid} />
@@ -256,13 +258,14 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                     </Bar>
                                 </BarChart>
                             </ResponsiveContainer>
+                            </ScrollableChart>
                         </div>
                         </>
                         )}
                     </Panel>
 
                     {/* Qty Checking and Defect totals */}
-                    <div className="flex flex-1 flex-col gap-4">
+                    <div className="grid grid-cols-2 gap-4 lg:flex lg:flex-1 lg:flex-col">
                         <StatTile label="Qty Check" value={(viewData?.qtyChecking || 0).toLocaleString('id-ID')} className="flex-1" />
                         <StatTile label="Defect" value={(viewData?.qtyDefect || 0).toLocaleString('id-ID')} tone="defect" className="flex-1" />
                     </div>

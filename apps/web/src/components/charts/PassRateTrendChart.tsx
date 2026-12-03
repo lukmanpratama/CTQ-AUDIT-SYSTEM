@@ -7,6 +7,7 @@ import { formatDate } from '../../lib/format-date';
 import { passRateScale } from '../../lib/chart-scale';
 import { CHART_FONT, COLOR } from '../../lib/dashboard-theme';
 import { EmptyState } from '../dashboard/Panel';
+import { ScrollableChart } from './ScrollableChart';
 
 function PassRateTooltip({ active, payload, label }: any) {
     if (!active || !payload?.length) return null;
@@ -42,6 +43,7 @@ export function PassRateTrendChart({ data, selected, onClick, animationDuration,
     const selectedValueOnly = data.length > 32;
 
     return (
+        <ScrollableChart points={data.length} perPoint={34} startAtEnd>
         <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: staggerValues ? 40 : 28, right: 30, left: 0, bottom: 0 }} onClick={onClick} style={{ cursor: 'pointer' }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLOR.grid} />
@@ -134,5 +136,6 @@ export function PassRateTrendChart({ data, selected, onClick, animationDuration,
                 </Line>
             </LineChart>
         </ResponsiveContainer>
+        </ScrollableChart>
     );
 }

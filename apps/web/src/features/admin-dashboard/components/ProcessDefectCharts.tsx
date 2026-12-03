@@ -50,7 +50,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
     const maxRate = scaleMax;
 
     return (
-        <div className="flex-1 border border-gray-200 rounded-lg relative pt-3 pb-7 bg-white overflow-hidden flex flex-col min-w-[280px]">
+        <div className="flex-1 border border-gray-200 rounded-lg relative pt-3 pb-7 bg-white overflow-hidden flex flex-col md:min-w-[250px]">
             <h3 className="text-center text-sm font-bold uppercase tracking-wide text-navy-700 mb-2">{area.areaName}</h3>
             {/* Rows share the panel height (36-72px each), so a few processes fill the panel instead of sitting at the top */}
             <div className="flex-1 flex flex-col gap-1 px-2 overflow-y-auto min-h-0">
@@ -166,9 +166,9 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
 
     return (
         <>
-            <div className="flex gap-6 h-full overflow-hidden min-h-0">
+            <div className="flex flex-col gap-4 lg:h-full lg:min-h-0 lg:flex-row lg:gap-6 lg:overflow-hidden">
                 {/* RQC Section */}
-                <div className="flex-[3] flex flex-col min-h-0 overflow-hidden pr-2 border-r-2 border-gray-100">
+                <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-[3] lg:overflow-hidden lg:border-r-2 lg:border-gray-100 lg:pr-2">
                     <button
                         type="button"
                         className="bg-gold-500 text-navy-700 text-center font-bold text-base py-1 rounded-md shrink-0 mb-2 hover:bg-gold-600 transition-colors"
@@ -180,7 +180,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                     {displayAreas.length === 0 ? (
                         <EmptyState>No CTQ Areas configured for this model.</EmptyState>
                     ) : (
-                        <div className="flex gap-2 flex-1 min-h-0 overflow-x-auto pb-2 custom-scrollbar" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: `minmax(250px, 1fr)` }}>
+                        <div className="custom-scrollbar flex flex-col gap-2 pb-2 md:grid md:grid-flow-col md:auto-cols-[minmax(250px,1fr)] md:overflow-x-auto lg:min-h-0 lg:flex-1">
                             {displayAreas.map((area, idx) => (
                                 <AreaPanel
                                     key={idx}
@@ -195,7 +195,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                 </div>
 
                 {/* TQC Section */}
-                <div className="flex-[2] flex flex-col min-h-0 overflow-hidden pl-2">
+                <div className="flex min-w-0 flex-col lg:min-h-0 lg:flex-[2] lg:overflow-hidden lg:pl-2">
                     <button
                         type="button"
                         className="bg-danger text-white text-center font-bold text-base py-1 rounded-md shrink-0 mb-2 hover:bg-red-700 transition-colors"
@@ -207,7 +207,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                     {tqcAreas.length === 0 ? (
                         <EmptyState>No TQC Data uploaded for this model.</EmptyState>
                     ) : (
-                        <div className="flex gap-2 flex-1 min-h-0 overflow-x-auto pb-2 custom-scrollbar" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: `minmax(250px, 1fr)` }}>
+                        <div className="custom-scrollbar flex flex-col gap-2 pb-2 md:grid md:grid-flow-col md:auto-cols-[minmax(250px,1fr)] md:overflow-x-auto lg:min-h-0 lg:flex-1">
                             {tqcAreas.map((area, idx) => (
                                 <AreaPanel
                                     key={`tqc-${idx}`}

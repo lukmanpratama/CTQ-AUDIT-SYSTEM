@@ -19,6 +19,7 @@ import { formatAxisRate, formatRate } from '../../../lib/format-rate';
 import { formatDate, formatWeek } from '../../../lib/format-date';
 import { DAILY_DEFECT_LIMIT, zeroBasedScale } from '../../../lib/chart-scale';
 import { limitTag } from '../../../components/charts/LimitLine';
+import { ScrollableChart } from '../../../components/charts/ScrollableChart';
 import { EmptyState, Panel } from '../../../components/dashboard/Panel';
 import { FilterChip } from '../../../components/dashboard/Filters';
 import { CHART_FONT, COLOR } from '../../../lib/dashboard-theme';
@@ -126,6 +127,7 @@ export function DailyPassRateChart({ data, loading, onDateClick, activeFilter, o
 
             {chartData.length === 0 ? <EmptyState>{loading ? 'Memuat data...' : 'Belum ada data pass rate.'}</EmptyState> : (
             <div className="flex-1 w-full relative min-h-0">
+                <ScrollableChart points={finalData.length} perPoint={22} startAtEnd>
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                         data={finalData}
@@ -234,6 +236,7 @@ export function DailyPassRateChart({ data, loading, onDateClick, activeFilter, o
                             and they landed on top of the bar labels. The tooltip still lists it. */}
                     </ComposedChart>
                 </ResponsiveContainer>
+                </ScrollableChart>
             </div>
             )}
         </Panel>
