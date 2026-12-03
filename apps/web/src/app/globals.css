@@ -173,3 +173,15 @@
     @apply border-primary-500 shadow-lg ring-2 ring-primary-300;
   }
 }
+
+/* Phone or tablet held sideways (LandscapeFit puts fit-screen on <html>): a dashboard page is
+   exactly one screen high, under the shortened footer, and its controls are a size smaller. */
+.fit-screen .fit-page {
+  height: calc(100dvh - 1.25rem);
+  min-height: 0;
+  overflow: hidden;
+}
+.fit-screen .fit-page .admin-btn,
+.fit-screen .fit-page .admin-inline-field {
+  height: 2rem;
+}

@@ -1,3 +1,5 @@
+const plugin = require('tailwindcss/plugin');
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
@@ -62,5 +64,8 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // fit: dashboards on a phone or tablet held sideways fill exactly one screen (LandscapeFit sets the class)
+    plugin(({ addVariant }) => addVariant('fit', '.fit-screen &')),
+  ],
 };

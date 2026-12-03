@@ -7,7 +7,7 @@ import { BrandLogo } from '../BrandLogo';
 /** Title bar of every dashboard page: logo and title on the left, Back always at the top right. */
 export function PageHeader({ title, highlight, onBack }: { title: string; highlight?: string; onBack: () => void }) {
     return (
-        <header className="flex shrink-0 items-center gap-2 border-b-4 border-gold-500 bg-navy-700 px-3 py-2 text-white sm:gap-3 sm:px-4">
+        <header className="flex shrink-0 items-center gap-2 border-b-4 border-gold-500 bg-navy-700 px-3 py-2 text-white sm:gap-3 sm:px-4 fit:py-1">
             <BrandLogo size={36} />
             <h1 className="min-w-0 flex-1 text-sm font-bold uppercase leading-tight tracking-wide sm:truncate sm:text-lg md:text-xl">
                 {title}
