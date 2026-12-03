@@ -8,6 +8,7 @@ import { passRateScale } from '../../lib/chart-scale';
 import { CHART_FONT, COLOR } from '../../lib/dashboard-theme';
 import { EmptyState } from '../dashboard/Panel';
 import { ScrollableChart } from './ScrollableChart';
+import { useFitScreen } from '../LandscapeFit';
 
 function PassRateTooltip({ active, payload, label }: any) {
     if (!active || !payload?.length) return null;
@@ -34,13 +35,16 @@ export function PassRateTrendChart({ data, selected, onClick, animationDuration,
     onClick: (event: any) => void;
     animationDuration?: number;
 }) {
+    // On one screen held sideways the chart is short, so only the picked day keeps its value
+    const compact = useFitScreen();
+
     if (data.length === 0) return <EmptyState className="h-full">{emptyText}</EmptyState>;
 
     const axis = passRateScale(data.map(d => d.passRate));
     const isFaded = (date: string) => !!selected && date !== selected;
     // With many days the values over the line alternate height, and beyond that only the picked one stays
-    const staggerValues = data.length > 15;
-    const selectedValueOnly = data.length > 32;
+    const staggerValues = !compact && data.length > 15;
+    const selectedValueOnly = compact || data.length > 32;
 
     return (
         <ScrollableChart points={data.length} perPoint={34} startAtEnd>

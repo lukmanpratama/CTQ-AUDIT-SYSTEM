@@ -498,10 +498,10 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     ].filter(Boolean).join(' · ');
 
     return (
-        <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col overflow-x-clip bg-white font-sans text-gray-900">
+        <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col overflow-x-clip bg-white font-sans text-gray-900 fit-page">
             <PageHeader title="RQC Inline" onBack={() => router.push(modelId ? `/model-dashboard?modelId=${modelId}` : '/dashboard-view')} />
 
-            <div className="flex flex-1 flex-col gap-4 p-3 lg:p-4">
+            <div className="flex flex-1 flex-col gap-4 p-3 lg:p-4 fit:min-h-0 fit:gap-2 fit:p-2">
             {/* Cells, checking time and date range */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 {loadingTabs
@@ -525,18 +525,18 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             </div>
 
             {areaTabs.items.length > 0 && (
-                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2">
+                <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-2 fit:py-1">
                     <span className="text-xs font-semibold uppercase text-gray-500">Area</span>
                     <Tabs label="Area" items={areaTabs.items.map(name => ({ value: name, label: name }))} value={areaTabs.value} onChange={areaTabs.onChange} />
                 </div>
             )}
 
             {/* Charts stay on screen while new data loads (dimmed), so switching menus doesn't flash */}
-            <div className={`flex flex-col gap-4 transition-opacity duration-300 ${loadingData || !dataReady ? 'opacity-60' : 'opacity-100'}`}>
+            <div className={`flex flex-col gap-4 transition-opacity duration-300 fit:min-h-0 fit:flex-1 fit:gap-2 ${loadingData || !dataReady ? 'opacity-60' : 'opacity-100'}`}>
             {/* Total Pass Rate & Line Chart Row */}
-            <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row">
+            <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row fit:h-auto fit:min-h-0 fit:flex-[2] fit:gap-2">
                 {/* Total Pass Rate Donut */}
-                <Panel title="Total Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0">
+                <Panel title="Total Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0 fit:w-[240px]">
                     <div className="relative min-h-0 flex-1">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -558,7 +558,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             </PieChart>
                         </ResponsiveContainer>
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl">{formatRate(rqcPassRate)}</span>
+                            <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl fit:text-lg">{formatRate(rqcPassRate)}</span>
                         </div>
                     </div>
                 </Panel>
@@ -576,10 +576,10 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             </div>
 
             {/* Defect rate of the current selection, and its Immediate Actions */}
-            <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 fit:shrink-0 fit:py-1">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
                     <span className="text-sm font-bold uppercase tracking-wide text-navy-700">{currentCell}{effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''}{activeDefect ? ` - ${activeDefect}` : ''}{checkingTimeFilter !== 'CHECKING TIME' ? ` - ${checkingTimeFilter}` : ''} Defect Rate {activeDateFilter ? `(${formatDate(activeDateFilter)})` : ''}</span>
-                    <span className="text-3xl font-semibold tabular-nums text-danger">{formatRate(overallDefectRate)}</span>
+                    <span className="text-3xl font-semibold tabular-nums text-danger fit:text-2xl">{formatRate(overallDefectRate)}</span>
                 </div>
                 <div className="flex shrink-0 gap-2">
                     <button type="button" onClick={() => openFindings('IMMEDIATE_ACTION')} className="admin-btn admin-btn-primary h-10 flex-1 px-4 font-semibold uppercase sm:flex-none sm:px-6">
@@ -592,7 +592,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             </div>
 
             {/* Bottom Row - 4 Charts */}
-            <div className="grid grid-cols-2 gap-4 lg:flex lg:h-[360px]">
+            <div className="grid grid-cols-2 gap-4 lg:flex lg:h-[360px] fit:h-auto fit:min-h-0 fit:flex-[3] fit:gap-2">
                 {/* 1. Percentage Defect Treatment */}
                 <Panel
                     title={`Percentage Defect ${cellTreatment || effectiveArea || 'Semua Area'}`}
@@ -614,7 +614,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                                 {/* A line beyond the end of the axis is not drawn; OffScaleLimits names it instead */}
                                 <ReferenceLine x={WEEKLY_DEFECT_LIMIT} stroke={COLOR.weeklyLimit} strokeDasharray="5 5" label={limitTag(`WEEKLY DEFECT LIMIT >${WEEKLY_DEFECT_LIMIT}%`, COLOR.weeklyLimit, { anchor: limitAnchor(WEEKLY_DEFECT_LIMIT), raise: 20 })} />
                                 <ReferenceLine x={DAILY_DEFECT_LIMIT} stroke={COLOR.defect} strokeDasharray="5 5" label={limitTag(`DAILY DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, COLOR.defect, { anchor: limitAnchor(DAILY_DEFECT_LIMIT) })} />
-                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="absoluteVal" fill={COLOR.defect} barSize={20} onClick={handleProcessClick} style={{ cursor: 'pointer' }}>
+                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="absoluteVal" fill={COLOR.defect} maxBarSize={20} onClick={handleProcessClick} style={{ cursor: 'pointer' }}>
                                     {pctTreatmentData.map((entry: any) => (
                                         <Cell
                                             key={`pct-${entry.name}`}
@@ -659,7 +659,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                                 <Tooltip cursor={{ fill: 'transparent' }} contentStyle={TOOLTIP_STYLE} />
                                 <XAxis type="number" domain={detailAxis.domain} ticks={detailAxis.ticks} axisLine={{ stroke: COLOR.axis }} tickLine={{ stroke: COLOR.axis }} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} />
                                 <YAxis type="category" dataKey="name" tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={{ stroke: COLOR.axis }} tickLine={false} width={125} />
-                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="value" fill={COLOR.defect} barSize={20} onClick={handleDefectClick} style={{ cursor: 'pointer' }}>
+                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="value" fill={COLOR.defect} maxBarSize={20} onClick={handleDefectClick} style={{ cursor: 'pointer' }}>
                                     {detailDefectData.map(entry => (
                                         <Cell key={`detail-${entry.name}`} fill={COLOR.defect} fillOpacity={activeDefect && entry.name !== activeDefect ? 0.2 : 1} />
                                     ))}

@@ -10,9 +10,9 @@ export function Panel({ title, action, children, className = '' }: {
     className?: string;
 }) {
     return (
-        <section className={`flex min-h-0 min-w-0 flex-col rounded-lg border border-gray-200 bg-white p-3 ${className}`}>
+        <section className={`flex min-h-0 min-w-0 flex-col rounded-lg border border-gray-200 bg-white p-3 fit:p-2 ${className}`}>
             {(title || action) && (
-                <div className="mb-2 flex min-h-[28px] shrink-0 flex-wrap items-center justify-between gap-2">
+                <div className="mb-2 flex min-h-[28px] shrink-0 fit:mb-1 fit:min-h-[24px] flex-wrap items-center justify-between gap-2">
                     <h3 className="text-sm font-bold uppercase tracking-wide text-navy-700">{title}</h3>
                     {action}
                 </div>
@@ -37,9 +37,9 @@ export function StatTile({ label, value, tone = 'neutral', className = '' }: {
     className?: string;
 }) {
     return (
-        <div className={`flex flex-col justify-center gap-1 rounded-lg border border-gray-200 bg-white p-3 ${className}`}>
+        <div className={`flex min-h-0 flex-col justify-center gap-1 rounded-lg border border-gray-200 bg-white p-3 fit:gap-0 fit:px-3 fit:py-1.5 ${className}`}>
             <span className="text-xs font-semibold uppercase text-gray-500">{label}</span>
-            <span className={`text-3xl font-semibold tabular-nums ${TONE[tone]}`}>{value}</span>
+            <span className={`text-3xl font-semibold fit:text-2xl tabular-nums ${TONE[tone]}`}>{value}</span>
         </div>
     );
 }

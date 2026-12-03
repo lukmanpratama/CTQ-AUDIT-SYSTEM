@@ -140,7 +140,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
     const passRate = viewData?.averagePassRate ?? 100;
 
     return (
-        <div className="relative flex min-h-[calc(100vh-2rem)] flex-col bg-white text-gray-900">
+        <div className="relative flex min-h-[calc(100vh-2rem)] flex-col bg-white text-gray-900 fit-page">
             <PageHeader title="TQC End of Line" onBack={() => router.push(`/model-dashboard?modelId=${modelId}`)} />
 
             {/* Covers the page while it loads, so nothing is clicked on stale figures */}
@@ -153,7 +153,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 </div>
             )}
 
-            <div className="flex flex-col gap-4 p-3 lg:p-4">
+            <div className="flex flex-col gap-4 p-3 lg:p-4 fit:min-h-0 fit:flex-1 fit:gap-2 fit:p-2">
                 {/* Cells and date range */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Tabs label="Cell" items={tabs.map(cell => ({ value: cell, label: cell }))} value={activeTab} onChange={setActiveTab} />
@@ -163,8 +163,8 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 </div>
 
                 {/* Pass Rate: average and per day */}
-                <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row">
-                    <Panel title="Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0">
+                <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row fit:h-auto fit:min-h-0 fit:flex-[2] fit:gap-2">
+                    <Panel title="Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0 fit:w-[240px]">
                         <div className="relative min-h-0 flex-1">
                             <ResponsiveContainer width="100%" height="100%">
                                 <PieChart>
@@ -188,7 +188,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                                 </PieChart>
                             </ResponsiveContainer>
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                                <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl">{formatRate(passRate)}</span>
+                                <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl fit:text-lg">{formatRate(passRate)}</span>
                             </div>
                         </div>
                     </Panel>
@@ -205,15 +205,15 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                 </div>
 
                 {/* Defect rate of the current selection */}
-                <div className="flex flex-wrap items-baseline justify-center gap-x-4 rounded-lg border border-gray-200 bg-white p-3">
+                <div className="flex flex-wrap items-baseline justify-center gap-x-4 rounded-lg border border-gray-200 bg-white p-3 fit:shrink-0 fit:py-1">
                     <span className="text-sm font-bold uppercase tracking-wide text-navy-700">
                         TQC Defect Rate CTQ{activeDay ? ` (${formatDate(activeDay.label)})` : ''}
                     </span>
-                    <span className="text-3xl font-semibold tabular-nums text-danger">{formatRate(viewData?.averageDefectRate || 0)}</span>
+                    <span className="text-3xl font-semibold tabular-nums text-danger fit:text-2xl">{formatRate(viewData?.averageDefectRate || 0)}</span>
                 </div>
 
                 {/* Bottom Row */}
-                <div className="flex flex-col gap-4 lg:h-[360px] lg:flex-row">
+                <div className="flex flex-col gap-4 lg:h-[360px] lg:flex-row fit:h-auto fit:min-h-0 fit:flex-[3] fit:gap-2">
                     <Panel title="Defect CTQ" className="h-[360px] min-w-0 lg:h-auto lg:flex-[3]">
                         {!viewData?.topDefects?.length ? <EmptyState>{viewData ? 'Belum ada data defect.' : 'Memuat data...'}</EmptyState> : (
                         <>
@@ -265,7 +265,7 @@ export function TqcEolClient({ searchParams }: { searchParams: any }) {
                     </Panel>
 
                     {/* Qty Checking and Defect totals */}
-                    <div className="grid grid-cols-2 gap-4 lg:flex lg:flex-1 lg:flex-col">
+                    <div className="grid grid-cols-2 gap-4 lg:flex lg:flex-1 lg:flex-col fit:gap-2">
                         <StatTile label="Qty Check" value={(viewData?.qtyChecking || 0).toLocaleString('id-ID')} className="flex-1" />
                         <StatTile label="Defect" value={(viewData?.qtyDefect || 0).toLocaleString('id-ID')} tone="defect" className="flex-1" />
                     </div>

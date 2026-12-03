@@ -223,20 +223,20 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
 
     return (
         <div
-            className="w-full bg-white text-gray-900 font-sans flex flex-col lg:h-[calc(100vh-24px)] lg:min-h-[560px] lg:overflow-auto"
+            className="w-full bg-white text-gray-900 font-sans flex flex-col lg:h-[calc(100vh-24px)] lg:min-h-[560px] lg:overflow-auto fit-page"
         >
             <div className="flex-1 flex flex-col lg:min-h-0">
                 <PageHeader title="Dashboard CTQ Audit" highlight={modelName} onBack={() => router.push('/dashboard-view')} />
 
                 {/* ===== TWO COLUMN MAIN CONTENT ===== */}
                 {/* Phones and tablets: one column (the two wrappers dissolve and `order` sets the sequence) */}
-                <div className="flex flex-col gap-3 p-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-4 lg:p-4">
+                <div className="flex flex-col gap-3 p-3 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-4 lg:p-4 fit:gap-2 fit:p-2">
 
                     {/* LEFT COLUMN: Photo, CTQ types, KPIs, Weekly Chart */}
-                    <div className="contents lg:flex lg:min-h-0 lg:w-[22%] lg:max-w-[300px] lg:shrink-0 lg:flex-col lg:gap-3 lg:overflow-hidden">
+                    <div className="contents lg:flex lg:min-h-0 lg:w-[22%] lg:max-w-[300px] lg:shrink-0 lg:flex-col lg:gap-3 lg:overflow-hidden fit:gap-2">
 
                         {/* Model photo */}
-                        <div className="order-2 w-full shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center p-3 lg:order-none">
+                        <div className="order-2 w-full shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center p-3 lg:order-none fit:p-1.5">
                             <img
                                 src={modelPicture}
                                 alt={modelName}
@@ -292,7 +292,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                     </div>
 
                     {/* RIGHT COLUMN: Nav bar + Daily Chart + Process Charts */}
-                    <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-3">
+                    <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-3 fit:gap-2">
                         {/* Filters on the left, the model's other dashboards on the right */}
                         <div className="order-1 flex flex-wrap items-center gap-2 shrink-0 lg:order-none">
                             <DateRangeFilter start={globalStartDate} end={globalEndDate} onChange={changeDateRange} />

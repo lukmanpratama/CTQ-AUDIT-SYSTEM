@@ -2,11 +2,12 @@
 
 import { usePathname } from 'next/navigation';
 
-/** Credit line shown at the bottom of every page. h-8 (2rem): the login and offline pages subtract it from their min-h-screen. */
+/** Credit line shown at the bottom of every page. h-8 (2rem): the login and offline pages subtract it from their min-h-screen.
+ *  On a dashboard held sideways it is h-5 (1.25rem), which .fit-page (globals.css) subtracts. */
 export function AppFooter({ className = '' }: { className?: string }) {
   return (
     <footer
-      className={`h-8 shrink-0 flex items-center justify-center px-4 text-[11px] font-medium tracking-wider text-gray-400 select-none print:hidden ${className}`}
+      className={`h-8 fit:h-5 fit:text-[9px] shrink-0 flex items-center justify-center px-4 text-[11px] font-medium tracking-wider text-gray-400 select-none print:hidden ${className}`}
     >
       DEVELOP BY QUALITY DIGITAL TEAM @2026
     </footer>
