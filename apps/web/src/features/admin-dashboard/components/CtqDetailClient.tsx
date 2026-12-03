@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '../../../lib/api-client';
+import { formatRate } from '../../../lib/format-rate';
 
 interface CtqDetailProps {
     searchParams: any;
@@ -124,11 +125,11 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
                                             <div className="flex p-3 gap-3 border-x border-b border-gray-300 rounded-b-sm">
                                                 <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
                                                     <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">PASS RATE {usp.name}</span>
-                                                    <span className="text-2xl font-light text-[#30AA46]">{avgPassRate.toFixed(2).replace('.', ',')}%</span>
+                                                    <span className="text-2xl font-light text-[#30AA46]">{formatRate(avgPassRate)}</span>
                                                 </div>
                                                 <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
                                                     <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">DEFECT RATE {usp.name}</span>
-                                                    <span className="text-2xl font-light text-[#D23B33]">{avgDefectRate.toFixed(2).replace('.', ',')}%</span>
+                                                    <span className="text-2xl font-light text-[#D23B33]">{formatRate(avgDefectRate)}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -158,13 +159,13 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
                                                                     {/* Pass Rate block */}
                                                                     <div className="flex-1 bg-[#379E45] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
                                                                         <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">PASS RATE</span>
-                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{proc.passRate.toFixed(2).replace('.', ',')}%</span>
+                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.passRate)}</span>
                                                                     </div>
 
                                                                     {/* Defect Rate block */}
                                                                     <div className="flex-1 bg-[#F14336] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
                                                                         <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">DEFECT RATE</span>
-                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{proc.defectRate.toFixed(2).replace('.', ',')}%</span>
+                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.defectRate)}</span>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -208,11 +209,11 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
                                                                     <div className="flex gap-2 h-11">
                                                                         <div className="flex-1 bg-[#379E45] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
                                                                             <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">PASS RATE</span>
-                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{proc.passRate.toFixed(2).replace('.', ',')}%</span>
+                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.passRate)}</span>
                                                                         </div>
                                                                         <div className="flex-1 bg-[#F14336] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
                                                                             <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">DEFECT RATE</span>
-                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{proc.defectRate.toFixed(2).replace('.', ',')}%</span>
+                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.defectRate)}</span>
                                                                         </div>
                                                                     </div>
                                                                 </div>

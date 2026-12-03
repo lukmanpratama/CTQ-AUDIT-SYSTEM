@@ -13,6 +13,21 @@ import {
     LabelList,
     Cell
 } from 'recharts';
+import { formatAxisRate, formatRate } from '../../../lib/format-rate';
+import { formatWeek } from '../../../lib/format-date';
+import { WEEKLY_DEFECT_LIMIT, zeroBasedScale } from '../../../lib/chart-scale';
+import { limitTag } from '../../../components/charts/LimitLine';
+
+// "W3" over the month, so every week keeps its label in the narrow sidebar
+const WeekTick = ({ x, y, payload }: any) => {
+    const [week, month] = formatWeek(payload.value).split(' ');
+    return (
+        <text x={x} y={y + 9} textAnchor="middle" fontSize={11} fontWeight={600} fill="#4B5563">
+            <tspan x={x}>{week}</tspan>
+            <tspan x={x} dy={12}>{month}</tspan>
+        </text>
+    );
+};
 
 export function WeeklyDefectRateChart({ data, onWeekClick, onCapClick, activeFilter }: { data?: any[], onWeekClick?: (weekLabel: string) => void, onCapClick?: () => void, activeFilter?: any }) {
     const chartData = data && data.length > 0 ? data : [];
@@ -39,7 +54,11 @@ export function WeeklyDefectRateChart({ data, onWeekClick, onCapClick, activeFil
         return false;
     };
 
-    const hasHighDefect = chartData.some((d: any) => parseFloat(d.defectRate || 0) > 5);
+    const hasHighDefect = chartData.some((d: any) => parseFloat(d.defectRate || 0) > WEEKLY_DEFECT_LIMIT);
+    // The axis keeps the weekly limit in view, and grows when a week goes past it
+    const axis = zeroBasedScale(chartData.map((d: any) => Number(d.defectRate || 0)), { include: 6, intervals: 3 });
+    // Past this many weeks the bars are too narrow for a value each; the tooltip has them
+    const crowded = chartData.length > 8;
 
     return (
         <div className="bg-white h-full w-full flex flex-col p-2 overflow-hidden relative">
@@ -64,22 +83,14 @@ export function WeeklyDefectRateChart({ data, onWeekClick, onCapClick, activeFil
             </div>
 
             <div className="flex-1 w-full relative min-h-0">
-                {/* Weekly Defect Limit absolute tag */}
-                <div
-                    className="absolute right-[10px] bg-[#D9262C]/30 text-gray-900 border-b border-[#D9262C] font-semibold text-[9px] px-1 pointer-events-none z-10"
-                    style={{ top: '15%' }} // matching >5% line
-                >
-                    WEEKLY DEFECT LIMIT &gt;5%
-                </div>
-
                 <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                         data={chartData}
                         margin={{
-                            top: 25,
-                            right: 25,
-                            left: -10, // tight spacing
-                            bottom: 10,
+                            top: 20,
+                            right: 8,
+                            left: 0,
+                            bottom: 0,
                         }}
                         onClick={(e) => {
                             if (e && e.activeLabel && onWeekClick) {
@@ -93,29 +104,36 @@ export function WeeklyDefectRateChart({ data, onWeekClick, onCapClick, activeFil
                             dataKey="week"
                             axisLine={true}
                             tickLine={false}
-                            tick={{ fontSize: 13, fill: '#4B5563', fontWeight: 600 }}
+                            tick={<WeekTick />}
+                            tickFormatter={(week) => formatWeek(week).split(' ')[0]}
+                            interval={crowded ? 'preserveStartEnd' : 0}
+                            height={34}
                         />
                         <YAxis
-                            domain={[0, 6]} // Since limit is 5%, max 6% looks right based on mockup scale 0...4...
-                            ticks={[0, 2, 4]}
+                            domain={axis.domain}
+                            ticks={axis.ticks}
+                            width={36}
                             axisLine={false}
                             tickLine={false}
-                            tick={{ fontSize: 13, fill: '#6B7280', fontWeight: 500 }}
-                            tickFormatter={(val) => `${val.toFixed(2)}%`}
+                            tick={{ fontSize: 11, fill: '#6B7280', fontWeight: 500 }}
+                            tickFormatter={formatAxisRate}
                         />
 
-                        <ReferenceLine y={5} stroke="#D9262C" strokeDasharray="3 3" />
+                        <ReferenceLine y={WEEKLY_DEFECT_LIMIT} stroke="#D9262C" strokeDasharray="3 3" label={limitTag(`WEEKLY DEFECT LIMIT >${WEEKLY_DEFECT_LIMIT}%`, '#B91C1C')} />
 
-                        <Tooltip cursor={{ fill: 'transparent' }} contentStyle={{ borderRadius: '8px', fontSize: '12px' }} />
+                        <Tooltip
+                            cursor={{ fill: 'transparent' }}
+                            contentStyle={{ borderRadius: '8px', fontSize: '12px' }}
+                            labelFormatter={(week) => formatWeek(week)}
+                            formatter={(val: any) => [formatRate(val), 'Defect Rate']}
+                        />
 
-                        <Bar dataKey="defectRate" fill="#D9262C" barSize={180}>
+                        <Bar dataKey="defectRate" fill="#D9262C" maxBarSize={36}>
                             {chartData.map((entry: any, index: number) => (
                                 <Cell key={`cell-${index}`} fill="#D9262C" fillOpacity={isFaded(entry.week) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRate" position="top" formatter={(val: number) => `${val}%`} fill="#D9262C" fontSize={11} fontWeight="bold" />
+                            <LabelList dataKey="defectRate" position="top" formatter={(val: number) => crowded ? '' : formatRate(val)} fill="#D9262C" fontSize={10} fontWeight="bold" />
                         </Bar>
-
-                        {/* Custom labels removed since data is dynamic */}
                     </BarChart>
                 </ResponsiveContainer>
             </div>

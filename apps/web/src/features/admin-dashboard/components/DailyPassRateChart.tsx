@@ -15,6 +15,10 @@ import {
     LabelList,
     Cell
 } from 'recharts';
+import { formatAxisRate, formatRate } from '../../../lib/format-rate';
+import { formatDate } from '../../../lib/format-date';
+import { DAILY_DEFECT_LIMIT, zeroBasedScale } from '../../../lib/chart-scale';
+import { limitTag } from '../../../components/charts/LimitLine';
 
 export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?: any[], onDateClick?: (date: string) => void, activeFilter?: any }) {
     const chartData = data && data.length > 0 ? data : [];
@@ -24,14 +28,21 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
         if (activeFilter.type === 'day') return entryDate !== activeFilter.label;
         if (activeFilter.type === 'week') {
             const d = new Date(entryDate).getTime();
-            const s = new Date(activeFilter.start).getTime();
-            const e = new Date(activeFilter.end).getTime();
+            // Local time, like the days themselves: a bare date would be read as UTC and fade the first day of the week
+            const s = new Date(activeFilter.start + 'T00:00:00').getTime();
+            const e = new Date(activeFilter.end + 'T23:59:59').getTime();
             return d < s || d > e;
         }
         return false;
     };
 
     const finalData = chartData;
+
+    // Right axis keeps the daily limit in view, and grows when a day goes past it
+    const defectAxis = zeroBasedScale(
+        chartData.flatMap((d: any) => [d.defectRate, d.defectRateRqc, d.avgDefectRate]),
+        { include: DAILY_DEFECT_LIMIT * 1.5, intervals: 3 },
+    );
 
     const CustomTooltip = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
@@ -41,18 +52,18 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
 
             return (
                 <div className="bg-white/90 backdrop-blur-sm p-3 border border-gray-200 text-xs shadow-lg rounded">
-                    <p className="font-bold text-gray-700 mb-2">{label}</p>
+                    <p className="font-bold text-gray-700 mb-2">{formatDate(label)}</p>
                     <p className="text-navy-700 font-medium flex justify-between gap-4">
-                        <span>PASS RATE</span> <span>{passRate}%</span>
+                        <span>PASS RATE</span> <span>{formatRate(passRate)}</span>
                     </p>
                     <p className="text-[#D9262C] font-medium flex justify-between gap-4">
-                        <span>DEFECT RATE TQC</span> <span>{defectRate}%</span>
+                        <span>DEFECT RATE TQC</span> <span>{formatRate(defectRate)}</span>
                     </p>
                     <p className="text-gold-500 font-medium flex justify-between gap-4">
-                        <span>DEFECT RATE RQC</span> <span>{defectRateRqc}%</span>
+                        <span>DEFECT RATE RQC</span> <span>{formatRate(defectRateRqc)}</span>
                     </p>
                     <p className="text-red-400 font-medium flex justify-between gap-4">
-                        <span>AVG DEFECT RATE</span> <span>{payload.find((p: any) => p.dataKey === 'avgDefectRate')?.value ?? 0}%</span>
+                        <span>AVG DEFECT RATE</span> <span>{formatRate(payload.find((p: any) => p.dataKey === 'avgDefectRate')?.value ?? 0)}</span>
                     </p>
                 </div>
             );
@@ -116,14 +127,6 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
             </div>
 
             <div className="flex-1 w-full relative min-h-0">
-                {/* 20% Limit Tag rendered as absolute HTML div to match design exactly */}
-                <div
-                    className="absolute right-[50px] bg-[#D9262C]/30 text-gray-900 border-b border-[#D9262C] font-semibold text-[10px] px-1 py-0.5 pointer-events-none"
-                    style={{ top: '33%' }} // Approximating 20% on the right axis which is 0-30% max
-                >
-                    DAILY DEFECT LIMIT &gt;20%
-                </div>
-
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                         data={finalData}
@@ -147,7 +150,8 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             dataKey="date"
                             axisLine={true}
                             tickLine={true}
-                            tick={{ fontSize: 13, fill: '#4B5563', fontWeight: 600 }}
+                            tick={{ fontSize: 12, fill: '#4B5563', fontWeight: 600 }}
+                            tickFormatter={formatDate}
                             dy={10}
                         />
 
@@ -159,41 +163,41 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             axisLine={false}
                             tickLine={false}
                             tick={{ fontSize: 13, fill: '#6B7280', fontWeight: 500 }}
-                            tickFormatter={(val) => `${val}%`}
-                            label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: 13, fill: '#9CA3AF', fontWeight: 'bold' } }}
+                            tickFormatter={formatAxisRate}
+                            label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: 12, fill: '#9CA3AF', fontWeight: 'bold', textAnchor: 'middle' } }}
                         />
 
-                        {/* Right Axis: Defect Rate (0-30) */}
+                        {/* Right Axis: Defect Rate */}
                         <YAxis
                             yAxisId="right"
                             orientation="right"
-                            domain={[0, 30]}
-                            ticks={[0, 10, 20, 30]}
+                            domain={defectAxis.domain}
+                            ticks={defectAxis.ticks}
                             axisLine={false}
                             tickLine={false}
                             tick={{ fontSize: 13, fill: '#6B7280', fontWeight: 500 }}
-                            tickFormatter={(val) => `${val}%`}
-                            label={{ value: 'DEFECT RATE | DEFECT', angle: -90, position: 'insideRight', offset: 0, style: { fontSize: 13, fill: '#9CA3AF', fontWeight: 'bold' } }}
+                            tickFormatter={formatAxisRate}
+                            label={{ value: 'DEFECT RATE', angle: -90, position: 'insideRight', offset: 0, style: { fontSize: 12, fill: '#9CA3AF', fontWeight: 'bold', textAnchor: 'middle' } }}
                         />
 
-                        {/* Dashed Reference Line across for the 20% limit */}
-                        <ReferenceLine y={20} yAxisId="right" stroke="#D9262C" strokeDasharray="5 5" />
+                        {/* Daily limit, tagged on the line */}
+                        <ReferenceLine y={DAILY_DEFECT_LIMIT} yAxisId="right" stroke="#D9262C" strokeDasharray="5 5" label={limitTag(`DAILY DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, '#B91C1C')} />
 
                         <Tooltip content={<CustomTooltip />} />
 
                         {/* Values on the chart exactly like mockup */}
-                        <Bar yAxisId="right" dataKey="defectRate" fill="#D9262C" barSize={35} name="DEFECT RATE TQC">
+                        <Bar yAxisId="right" dataKey="defectRate" fill="#D9262C" maxBarSize={35} name="DEFECT RATE TQC">
                             {chartData.map((entry: any, index: number) => (
                                 <Cell key={`cell-tqc-${index}`} fill="#D9262C" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRate" content={(props: any) => <CustomBarLabel {...props} color="#D9262C" formatter={(v: number) => v > 0 ? `${v}%` : ''} />} />
+                            <LabelList dataKey="defectRate" content={(props: any) => <CustomBarLabel {...props} color="#D9262C" formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
                         </Bar>
 
-                        <Bar yAxisId="right" dataKey="defectRateRqc" fill="#F5A623" barSize={35} name="DEFECT RATE RQC">
+                        <Bar yAxisId="right" dataKey="defectRateRqc" fill="#F5A623" maxBarSize={35} name="DEFECT RATE RQC">
                             {chartData.map((entry: any, index: number) => (
                                 <Cell key={`cell-rqc-${index}`} fill="#F5A623" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color="#F5A623" formatter={(v: number) => v > 0 ? `${v}%` : ''} />} />
+                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color="#F5A623" formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
                         </Bar>
 
                         <Line
@@ -210,7 +214,7 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             }}
                             activeDot={{ r: 6 }}
                         >
-                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color="#0E2947" formatter={(val: number) => `${val}%`} dyValue={0} />} />
+                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color="#0E2947" formatter={formatRate} dyValue={0} />} />
                         </Line>
 
                         <Line
@@ -226,11 +230,9 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                                 return <circle key={`dot-avg-${payload.date}`} cx={cx} cy={cy} r={4} fill="#D9262C" fillOpacity={faded ? 0.2 : 1} stroke="none" />;
                             }}
                             activeDot={{ r: 6 }}
-                        >
-                            <LabelList dataKey="avgDefectRate" content={(props: any) => <CustomLineLabel {...props} color="#D9262C" formatter={(val: number) => val > 0 ? `${val}%` : ''} dyValue={-12} />} />
-                        </Line>
-
-                        {/* Custom labels removed since data is dynamic */}
+                        />
+                        {/* No value labels on the average: it is 100 - the pass rate already written above,
+                            and they landed on top of the bar labels. The tooltip still lists it. */}
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
