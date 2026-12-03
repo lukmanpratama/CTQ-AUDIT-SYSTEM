@@ -5,6 +5,9 @@ import { apiClient } from '../../../lib/api-client';
 import { ProcessDefectModal } from './ProcessDefectModal';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 import { formatAxisRate, formatRate } from '../../../lib/format-rate';
+import { Modal } from '../../../components/dashboard/Modal';
+import { EmptyState } from '../../../components/dashboard/Panel';
+import { COLOR } from '../../../lib/dashboard-theme';
 
 interface DefectItem {
     defectName: string;
@@ -47,23 +50,21 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
     const maxRate = scaleMax;
 
     return (
-        <div className="flex-1 border border-gray-200 rounded-sm relative pt-4 pb-6 bg-white overflow-hidden flex flex-col min-w-[280px]">
-            <h3 className="text-center font-bold text-base tracking-wide mb-2">{area.areaName}</h3>
+        <div className="flex-1 border border-gray-200 rounded-lg relative pt-3 pb-7 bg-white overflow-hidden flex flex-col min-w-[280px]">
+            <h3 className="text-center text-sm font-bold uppercase tracking-wide text-navy-700 mb-2">{area.areaName}</h3>
             {/* Rows share the panel height (36-72px each), so a few processes fill the panel instead of sitting at the top */}
             <div className="flex-1 flex flex-col gap-1 px-2 overflow-y-auto min-h-0">
                 {area.processes.length === 0 ? (
-                    <div className="flex-1 flex items-center justify-center text-gray-400 text-sm italic">
-                        No process data
-                    </div>
+                    <EmptyState>No process data</EmptyState>
                 ) : (
                     area.processes.map((proc, idx) => (
                         <div
                             key={idx}
-                            className="flex items-center flex-[1_0_auto] min-h-[36px] py-1 cursor-pointer hover:bg-navy-50/50 rounded transition-colors group"
+                            className="flex items-center flex-[1_0_auto] min-h-[36px] py-1 cursor-pointer hover:bg-navy-50 rounded transition-colors group"
                             onClick={() => onProcessClick(proc)}
                             title={`Click to view details: ${proc.processName}`}
                         >
-                            <div className="w-[40%] text-[11px] font-semibold leading-tight text-right text-gray-700 uppercase break-words pr-2 group-hover:text-navy-700 transition-colors">
+                            <div className="w-[45%] text-xs font-semibold leading-tight text-right text-gray-700 uppercase break-words pr-2 group-hover:text-navy-700 transition-colors">
                                 {proc.processName}
                             </div>
                             <div className="flex-1 flex items-center h-full border-l border-gray-300">
@@ -71,7 +72,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                                     className="h-7 rounded-r-sm transition-all group-hover:opacity-80"
                                     style={{
                                         width: proc.defectRate > 0 ? `${Math.max((proc.defectRate / maxRate) * 85, 1)}%` : '0px',
-                                        backgroundColor: proc.defectRate > 0 ? baseColor : '#D1D5DB'
+                                        backgroundColor: proc.defectRate > 0 ? baseColor : COLOR.axis
                                     }}
                                 />
                                 {proc.defectRate > 0 ? (
@@ -79,7 +80,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                                         {formatRate(proc.defectRate)}
                                     </span>
                                 ) : (
-                                    <span className="text-sm font-bold ml-1.5 leading-none" style={{ color: baseColor }}>{formatRate(0)}</span>
+                                    <span className="text-sm font-bold ml-1.5 leading-none text-gray-500">{formatRate(0)}</span>
                                 )}
                             </div>
                         </div>
@@ -87,7 +88,7 @@ function AreaPanel({ area, onProcessClick, baseColor, scaleMax }: { area: AreaIt
                 )}
             </div>
             {/* X-axis (the bar area is 85% wide so the value label always fits beside the longest bar) */}
-            <div className="absolute bottom-2 left-0 right-0 flex justify-between text-[11px] text-gray-500 font-medium ml-[40%] pl-2 pr-[15%]">
+            <div className="absolute bottom-2 left-0 right-0 flex justify-between text-xs text-gray-500 ml-[45%] pl-2 pr-[15%]">
                 <span>0%</span><span>{formatAxisRate(maxRate / 2)}</span><span>{formatAxisRate(maxRate)}</span>
             </div>
         </div>
@@ -159,9 +160,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
 
     if (loading) {
         return (
-            <div className="flex gap-4 h-full overflow-hidden min-h-0 items-center justify-center">
-                <div className="text-gray-400 text-sm animate-pulse">Loading process defect data...</div>
-            </div>
+            <EmptyState className="h-full">Memuat data...</EmptyState>
         );
     }
 
@@ -170,17 +169,16 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
             <div className="flex gap-6 h-full overflow-hidden min-h-0">
                 {/* RQC Section */}
                 <div className="flex-[3] flex flex-col min-h-0 overflow-hidden pr-2 border-r-2 border-gray-100">
-                    <div
-                        className="bg-gold-500 text-navy-700 text-center font-bold text-lg py-1 rounded-sm shadow-sm shrink-0 mb-2 cursor-pointer hover:bg-gold-600 transition-colors"
+                    <button
+                        type="button"
+                        className="bg-gold-500 text-navy-700 text-center font-bold text-base py-1 rounded-md shrink-0 mb-2 hover:bg-gold-600 transition-colors"
                         onClick={() => rqcOverallStats && setSummaryModal({ type: 'RQC', stats: rqcOverallStats })}
                         title="Click to view RQC overall stats"
                     >
                         RQC
-                    </div>
+                    </button>
                     {displayAreas.length === 0 ? (
-                        <div className="flex-1 flex items-center justify-center text-gray-500 font-medium">
-                            No CTQ Areas configured for this model.
-                        </div>
+                        <EmptyState>No CTQ Areas configured for this model.</EmptyState>
                     ) : (
                         <div className="flex gap-2 flex-1 min-h-0 overflow-x-auto pb-2 custom-scrollbar" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: `minmax(250px, 1fr)` }}>
                             {displayAreas.map((area, idx) => (
@@ -188,7 +186,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                                     key={idx}
                                     area={area}
                                     onProcessClick={(proc) => setSelectedProcess(proc)}
-                                    baseColor="#F5A623"
+                                    baseColor={COLOR.gold}
                                     scaleMax={rqcScale}
                                 />
                             ))}
@@ -198,17 +196,16 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
 
                 {/* TQC Section */}
                 <div className="flex-[2] flex flex-col min-h-0 overflow-hidden pl-2">
-                    <div
-                        className="bg-[#DC2626] text-white text-center font-bold text-lg py-1 rounded-sm shadow-sm shrink-0 mb-2 cursor-pointer hover:bg-red-700 transition-colors"
+                    <button
+                        type="button"
+                        className="bg-danger text-white text-center font-bold text-base py-1 rounded-md shrink-0 mb-2 hover:bg-red-700 transition-colors"
                         onClick={() => tqcOverallStats && setSummaryModal({ type: 'TQC', stats: tqcOverallStats })}
                         title="Click to view TQC overall stats"
                     >
                         TQC
-                    </div>
+                    </button>
                     {tqcAreas.length === 0 ? (
-                        <div className="flex-1 flex items-center justify-center text-gray-500 font-medium">
-                            No TQC Data uploaded for this model.
-                        </div>
+                        <EmptyState>No TQC Data uploaded for this model.</EmptyState>
                     ) : (
                         <div className="flex gap-2 flex-1 min-h-0 overflow-x-auto pb-2 custom-scrollbar" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: `minmax(250px, 1fr)` }}>
                             {tqcAreas.map((area, idx) => (
@@ -216,7 +213,7 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
                                     key={`tqc-${idx}`}
                                     area={area}
                                     onProcessClick={(proc) => setSelectedProcess(proc)}
-                                    baseColor="#DC2626"
+                                    baseColor={COLOR.defect}
                                     scaleMax={tqcScale}
                                 />
                             ))}
@@ -235,38 +232,21 @@ export function ProcessDefectCharts({ modelId, startDate, endDate, cell }: { mod
 
             {/* Summary KPI Modal */}
             {summaryModal && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 cursor-pointer"
-                    onClick={() => setSummaryModal(null)}
-                >
-                    <div
-                        className="bg-white rounded-xl shadow-2xl w-full max-w-sm overflow-hidden flex flex-col cursor-default"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <div className={`${summaryModal.type === 'TQC' ? 'bg-[#DC2626]' : 'bg-gold-500'} px-4 py-3 flex justify-between items-center`}>
-                            <h3 className={`${summaryModal.type === 'TQC' ? 'text-white' : 'text-navy-700'} font-black text-sm tracking-widest uppercase`}>SUMMARY {summaryModal.type}</h3>
-                            <button onClick={() => setSummaryModal(null)} className={`${summaryModal.type === 'TQC' ? 'text-white/80 hover:text-white' : 'text-navy-700/70 hover:text-navy-700'} font-bold`}>✕</button>
-                        </div>
-                        <div className="p-5 space-y-3">
-                            <div className="flex justify-between items-center px-4 py-3 bg-green-50 rounded-lg border border-green-100">
-                                <span className="text-xs font-extrabold text-green-700 uppercase tracking-widest">Pass Rate</span>
-                                <span className="text-xl font-black text-green-600">{formatRate(summaryModal.stats?.passRate)}</span>
+                <Modal title={`Summary ${summaryModal.type}`} size="sm" onClose={() => setSummaryModal(null)}>
+                    <dl className="divide-y divide-gray-200 px-5 py-2">
+                        {[
+                            { label: 'Pass Rate', value: formatRate(summaryModal.stats?.passRate), tone: 'text-success' },
+                            { label: 'Defect Rate', value: formatRate(summaryModal.stats?.defectRate), tone: 'text-danger' },
+                            { label: 'Qty Checking', value: summaryModal.stats?.totalChecking?.toLocaleString('id-ID'), tone: 'text-navy-700' },
+                            { label: 'Qty Defect', value: summaryModal.stats?.totalDefect?.toLocaleString('id-ID'), tone: 'text-danger' },
+                        ].map(row => (
+                            <div key={row.label} className="flex items-center justify-between gap-4 py-3">
+                                <dt className="text-xs font-semibold uppercase text-gray-500">{row.label}</dt>
+                                <dd className={`text-xl font-semibold tabular-nums ${row.tone}`}>{row.value}</dd>
                             </div>
-                            <div className="flex justify-between items-center px-4 py-3 bg-red-50 rounded-lg border border-red-100">
-                                <span className="text-xs font-extrabold text-red-700 uppercase tracking-widest">Defect Rate</span>
-                                <span className="text-xl font-black text-red-600">{formatRate(summaryModal.stats?.defectRate)}</span>
-                            </div>
-                            <div className="flex justify-between items-center px-4 py-3 bg-gray-50 rounded-lg border border-gray-200 mt-2">
-                                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Qty Checking</span>
-                                <span className="text-lg font-bold text-gray-800">{summaryModal.stats?.totalChecking?.toLocaleString('id-ID')}</span>
-                            </div>
-                            <div className="flex justify-between items-center px-4 py-3 bg-gray-50 rounded-lg border border-gray-200">
-                                <span className="text-xs font-bold text-gray-500 uppercase tracking-widest">Qty Defect</span>
-                                <span className="text-lg font-bold text-red-600">{summaryModal.stats?.totalDefect?.toLocaleString('id-ID')}</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                        ))}
+                    </dl>
+                </Modal>
             )}
         </>
     );

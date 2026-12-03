@@ -8,10 +8,14 @@ import { apiClient } from '../../../lib/api-client';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine, LabelList } from 'recharts';
 import { modelLabel } from '../../../lib/model-label';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { PageHeader } from '../../../components/dashboard/PageHeader';
+import { DateRangeFilter, FilterChip, SelectFilter, Tabs } from '../../../components/dashboard/Filters';
+import { EmptyState, Panel, StatTile } from '../../../components/dashboard/Panel';
+import { CHART_FONT, COLOR } from '../../../lib/dashboard-theme';
 
-// Bar colours follow the section headers: RQC yellow, TQC red
-const RQC_COLOR = '#FFB00F';
-const TQC_COLOR = '#D9262C';
+// Bar colours follow the section headers: RQC gold, TQC red
+const RQC_COLOR = COLOR.gold;
+const TQC_COLOR = COLOR.defect;
 
 export function DefectCtqClient({ searchParams }: { searchParams: any }) {
     const router = useRouter();
@@ -176,23 +180,12 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
         if (name) setter(prev => (prev === name ? null : name));
     };
 
-    // Title with the active cross-filter and a button to clear it
-    const ChartTitle = ({ title, filter, onClear }: { title: string; filter: string | null; onClear: () => void }) => (
-        <div className="flex items-center justify-between gap-2 mb-2 min-h-[20px]">
-            <h3 className="font-bold uppercase text-xs">{title}</h3>
-            {filter && (
-                <button onClick={onClear} className="max-w-[60%] truncate text-[10px] px-2 py-0.5 rounded bg-gray-100 border border-gray-200 text-gray-700 hover:bg-gray-200" title="Clear filter">
-                    {filter} ✕
-                </button>
-            )}
-        </div>
-    );
     const formatQty = (val: number) => typeof val === 'number' ? val.toLocaleString('id-ID') : '0';
 
     const CustomTooltipPct = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
             return (
-                <div className="bg-white border text-gray-800 p-2 shadow rounded text-xs">
+                <div className="rounded-md border border-gray-200 bg-white p-2 text-xs text-gray-800 shadow-lg">
                     <p className="font-bold mb-1">{payload[0].payload.name}</p>
                     <p>{formatRate(payload[0].value)}</p>
                 </div>
@@ -204,7 +197,7 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
     const CustomTooltipQty = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
             return (
-                <div className="bg-white border text-gray-800 p-2 shadow rounded text-xs">
+                <div className="rounded-md border border-gray-200 bg-white p-2 text-xs text-gray-800 shadow-lg">
                     <p className="font-bold mb-1">{payload[0].payload.name}</p>
                     <p>{payload[0].value} Pcs</p>
                 </div>
@@ -214,201 +207,88 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
     };
 
 
-    return (
-        <div className="min-h-[calc(100vh-2rem)] bg-gray-50 flex flex-col font-sans">
-            {/* Header */}
-            <div className="bg-[#2482E4] text-white text-center py-4 relative shadow-md">
-                <h1 className="text-2xl font-bold uppercase tracking-wider">SUMMARY USP CTQ DEFECT</h1>
+    // The four figures of one source
+    const kpiBoxes = (title: string, tone: string, filter: string | null, kpi: any, checkLabel: string) => (
+        <div className="flex flex-1 flex-col gap-2">
+            <h2 className={`truncate rounded-md px-3 py-1.5 text-center text-base font-bold uppercase tracking-wide ${tone}`}>
+                {title}
+                {/* The cards below show only the bar clicked in the charts */}
+                {filter && <span className="text-sm font-semibold normal-case tracking-normal"> · {filter}</span>}
+            </h2>
+            <div className="grid grid-cols-2 gap-2">
+                <StatTile label="Pass Rate" value={formatPct(kpi.passRate)} tone="pass" />
+                <StatTile label="Defect Rate" value={formatPct(kpi.defectRate)} tone="defect" />
+                <StatTile label={checkLabel} value={formatQty(kpi.qtyCheck)} />
+                <StatTile label="Qty Defect" value={formatQty(kpi.qtyDefect)} tone="defect" />
             </div>
+        </div>
+    );
 
-            <div className="p-4 mx-auto w-full flex flex-col gap-4 flex-1">
+    // One horizontal bar chart. A rate chart cross-filters on click; the clicked filter shows as a chip.
+    const barChart = ({ title, data, dataKey, color, selected, onClear, onSelect, labelWidth }: {
+        title: string;
+        data: any[];
+        dataKey: 'rate' | 'qty';
+        color: string;
+        selected: string | null;
+        onClear: () => void;
+        onSelect?: (bar: any) => void;
+        labelWidth: number;
+    }) => (
+        <Panel title={title} action={selected && <FilterChip onClear={onClear}>{selected}</FilterChip>}>
+            {data.length === 0 ? <EmptyState>{summaryPayload ? 'Belum ada data.' : 'Memuat data...'}</EmptyState> : (
+            <div className="min-h-[150px] flex-1">
+                <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data} layout="vertical" margin={{ top: 0, right: 52, left: 0, bottom: 0 }}>
+                        <XAxis type="number" hide />
+                        <YAxis dataKey="name" type="category" width={labelWidth} interval={0} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={false} tickLine={false} />
+                        <Tooltip content={dataKey === 'rate' ? <CustomTooltipPct /> : <CustomTooltipQty />} />
+                        <Bar dataKey={dataKey} maxBarSize={32} isAnimationActive={false} cursor={onSelect ? 'pointer' : undefined} onClick={onSelect}>
+                            <LabelList dataKey={dataKey} position="right" fontSize={CHART_FONT} fill={COLOR.label} formatter={dataKey === 'rate' ? (val: number) => formatPct(val) : undefined} />
+                            {data.map((entry: any, index: number) => (
+                                <Cell key={`cell-${index}`} fill={color} fillOpacity={onSelect && selected && entry.name !== selected ? 0.3 : 1} />
+                            ))}
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+            )}
+        </Panel>
+    );
 
+    // Tall enough for every name of the longest chart
+    const chartRows = Math.max(rqcDefectRateByProcess.length, rqcQtyShown.length, tqcDefectRate.length, tqcQtyShown.length);
+
+    return (
+        <div className="flex min-h-[calc(100vh-2rem)] flex-col bg-white font-sans">
+            <PageHeader title="Summary USP CTQ Defect" highlight={modelId ? modelName : undefined} onBack={() => router.push(`/model-dashboard?modelId=${modelId}`)} />
+
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 {/* Filters Row */}
-                <div className="flex items-center justify-between gap-4">
-                    {/* Date Picker */}
-                    <div className="flex gap-2 shrink-0 bg-white border rounded p-1 shadow-sm">
-                        <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="p-1 outline-none text-sm text-gray-700 bg-transparent" />
-                        <span className="text-gray-400 self-center">-</span>
-                        <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="p-1 outline-none text-sm text-gray-700 bg-transparent" />
-                    </div>
-
-                    {/* USP Sub Menus */}
-                    <div className="flex-1 flex justify-center gap-2 overflow-x-auto px-2">
-                        {usps.map((usp, i) => (
-                            <button
-                                key={usp}
-                                onClick={() => setActiveUsp(usp)}
-                                className={`px-4 py-2 font-bold text-sm rounded shadow-sm uppercase whitespace-nowrap transition-colors ${activeUsp === usp
-                                    ? 'bg-[#2482E4] text-white'
-                                    : 'bg-white text-gray-700 hover:bg-gray-100 border'
-                                    }`}
-                            >
-                                {usp}
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* Factory Cell */}
-                    <div className="w-[200px] shrink-0 bg-white border rounded p-1 shadow-sm">
-                        <select
-                            value={cell}
-                            onChange={e => setCell(e.target.value)}
-                            className="w-full p-1 border-none bg-transparent outline-none text-sm font-bold text-gray-700 uppercase"
-                        >
-                            <option value="">ALL FACTORY/CELL</option>
-                            {availableCells.map(c => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <DateRangeFilter start={startDate} end={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
+                    <Tabs label="USP" items={usps.map(usp => ({ value: usp, label: usp }))} value={activeUsp} onChange={setActiveUsp} />
+                    <SelectFilter
+                        label="Factory/Cell"
+                        className="w-60"
+                        value={cell}
+                        onChange={setCell}
+                        options={[{ value: '', label: 'Semua' }, ...availableCells.map(c => ({ value: c, label: c }))]}
+                    />
                 </div>
 
                 {/* KPI Boxes */}
                 <div className="flex gap-4">
-                    {/* RQC */}
-                    <div className="flex-1 flex flex-col gap-2">
-                        <div className="bg-[#FFB00F] text-white text-center py-2 font-bold uppercase rounded shadow-sm text-xl tracking-wider truncate px-3">
-                            RQC
-                            {/* The cards below show only the bar clicked in the charts */}
-                            {selectedProcess && <span className="text-sm font-semibold normal-case tracking-normal"> · {selectedProcess}</span>}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Pass Rate</span>
-                                <span className="text-3xl font-bold text-green-600 mt-2">{formatPct(rqcKpi.passRate)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Defect Rate</span>
-                                <span className="text-3xl font-bold text-red-600 mt-2">{formatPct(rqcKpi.defectRate)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Qty Check</span>
-                                <span className="text-3xl font-bold text-green-700 mt-2">{formatQty(rqcKpi.qtyCheck)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Qty Defect</span>
-                                <span className="text-3xl font-bold text-red-700 mt-2">{formatQty(rqcKpi.qtyDefect)}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* TQC */}
-                    <div className="flex-1 flex flex-col gap-2">
-                        <div className="bg-[#D9262C] text-white text-center py-2 font-bold uppercase rounded shadow-sm text-xl tracking-wider truncate px-3">
-                            TQC
-                            {/* The cards below show only the bar clicked in the charts */}
-                            {selectedTqcDefect && <span className="text-sm font-semibold normal-case tracking-normal"> · {selectedTqcDefect}</span>}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Pass Rate</span>
-                                <span className="text-3xl font-bold text-green-600 mt-2">{formatPct(tqcKpi.passRate)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Defect Rate</span>
-                                <span className="text-3xl font-bold text-red-600 mt-2">{formatPct(tqcKpi.defectRate)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Qty Checking</span>
-                                <span className="text-3xl font-bold text-green-700 mt-2">{formatQty(tqcKpi.qtyCheck)}</span>
-                            </div>
-                            <div className="bg-white border rounded p-4 flex flex-col shadow-sm items-center justify-center min-h-[90px] relative">
-                                <span className="text-xs text-gray-500 font-semibold absolute top-2 left-3 uppercase">Qty Defect</span>
-                                <span className="text-3xl font-bold text-red-700 mt-2">{formatQty(tqcKpi.qtyDefect)}</span>
-                            </div>
-                        </div>
-                    </div>
+                    {kpiBoxes('RQC', 'bg-gold-500 text-navy-700', selectedProcess, rqcKpi, 'Qty Check')}
+                    {kpiBoxes('TQC', 'bg-danger text-white', selectedTqcDefect, tqcKpi, 'Qty Checking')}
                 </div>
 
                 {/* CHARTS */}
-                <div className="grid grid-cols-4 gap-2 flex-1 min-h-[350px]">
-                    {/* RQC Defect Rate By Process */}
-                    <div className="bg-white border rounded shadow-sm p-3 flex flex-col text-gray-800">
-                        <ChartTitle title="RQC DEFECT RATE BY PROCESS" filter={selectedProcess} onClear={() => setSelectedProcess(null)} />
-                        <div className="flex-1 min-h-[150px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={rqcDefectRateByProcess} layout="vertical" margin={{ top: 0, right: 44, left: 0, bottom: 0 }}>
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<CustomTooltipPct />} />
-                                    <Bar dataKey="rate" isAnimationActive={false} cursor="pointer" onClick={toggle(setSelectedProcess)}>
-                                        <LabelList dataKey="rate" position="right" fontSize={10} fill="#374151" formatter={(val: number) => formatPct(val)} />
-                                        {rqcDefectRateByProcess.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={RQC_COLOR} fillOpacity={selectedProcess && entry.name !== selectedProcess ? 0.3 : 1} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    {/* RQC QTY DEFECT */}
-                    <div className="bg-white border rounded shadow-sm p-3 flex flex-col text-gray-800">
-                        <ChartTitle title="QTY DEFECT (RQC)" filter={selectedProcess} onClear={() => setSelectedProcess(null)} />
-                        <div className="flex-1 min-h-[150px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={rqcQtyShown} layout="vertical" margin={{ top: 0, right: 44, left: 0, bottom: 0 }}>
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<CustomTooltipQty />} />
-                                    <Bar dataKey="qty" isAnimationActive={false}>
-                                        <LabelList dataKey="qty" position="right" fontSize={10} fill="#374151" />
-                                        {rqcQtyShown.map((entry: any, index: number) => (
-                                            <Cell key={`cell-${index}`} fill={RQC_COLOR} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    {/* TQC DEFECT RATE */}
-                    <div className="bg-white border rounded shadow-sm p-3 flex flex-col text-gray-800">
-                        <ChartTitle title="TQC DEFECT RATE" filter={selectedTqcDefect} onClear={() => setSelectedTqcDefect(null)} />
-                        <div className="flex-1 min-h-[150px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={tqcDefectRate} layout="vertical" margin={{ top: 0, right: 44, left: 0, bottom: 0 }}>
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" width={130} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<CustomTooltipPct />} />
-                                    <Bar dataKey="rate" isAnimationActive={false} cursor="pointer" onClick={toggle(setSelectedTqcDefect)}>
-                                        <LabelList dataKey="rate" position="right" fontSize={10} fill="#374151" formatter={(val: number) => formatPct(val)} />
-                                        {tqcDefectRate.map((entry, index) => (
-                                            <Cell key={`cell-${index}`} fill={TQC_COLOR} fillOpacity={selectedTqcDefect && entry.name !== selectedTqcDefect ? 0.3 : 1} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                    {/* TQC QTY DEFECT */}
-                    <div className="bg-white border rounded shadow-sm p-3 flex flex-col text-gray-800">
-                        <ChartTitle title="TQC QTY DEFECT" filter={selectedTqcDefect} onClear={() => setSelectedTqcDefect(null)} />
-                        <div className="flex-1 min-h-[150px]">
-                            <ResponsiveContainer width="100%" height="100%">
-                                <BarChart data={tqcQtyShown} layout="vertical" margin={{ top: 0, right: 44, left: 0, bottom: 0 }}>
-                                    <XAxis type="number" hide />
-                                    <YAxis dataKey="name" type="category" width={130} tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                                    <Tooltip content={<CustomTooltipQty />} />
-                                    <Bar dataKey="qty" isAnimationActive={false}>
-                                        <LabelList dataKey="qty" position="right" fontSize={10} fill="#374151" />
-                                        {tqcQtyShown.map((entry: any, index: number) => (
-                                            <Cell key={`cell-${index}`} fill={TQC_COLOR} />
-                                        ))}
-                                    </Bar>
-                                </BarChart>
-                            </ResponsiveContainer>
-                        </div>
-                    </div>
-
-                </div>
-
-                <div className="flex justify-end mt-4 pb-10">
-                    <button
-                        onClick={() => router.push(`/model-dashboard?modelId=${modelId}`)}
-                        className="bg-[#3b82f6] text-white px-8 py-2 rounded font-bold hover:bg-blue-600 shadow"
-                    >
-                        Home
-                    </button>
+                <div className="grid flex-1 grid-cols-4 gap-3" style={{ minHeight: Math.max(360, chartRows * 36 + 70) }}>
+                    {barChart({ title: 'RQC Defect Rate by Process', data: rqcDefectRateByProcess, dataKey: 'rate', color: RQC_COLOR, selected: selectedProcess, onClear: () => setSelectedProcess(null), onSelect: toggle(setSelectedProcess), labelWidth: 120 })}
+                    {barChart({ title: 'Qty Defect (RQC)', data: rqcQtyShown, dataKey: 'qty', color: RQC_COLOR, selected: selectedProcess, onClear: () => setSelectedProcess(null), labelWidth: 120 })}
+                    {barChart({ title: 'TQC Defect Rate', data: tqcDefectRate, dataKey: 'rate', color: TQC_COLOR, selected: selectedTqcDefect, onClear: () => setSelectedTqcDefect(null), onSelect: toggle(setSelectedTqcDefect), labelWidth: 140 })}
+                    {barChart({ title: 'TQC Qty Defect', data: tqcQtyShown, dataKey: 'qty', color: TQC_COLOR, selected: selectedTqcDefect, onClear: () => setSelectedTqcDefect(null), labelWidth: 140 })}
                 </div>
             </div>
         </div>
