@@ -60,7 +60,15 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
     const improvementPhotoInputRef = useRef<HTMLInputElement>(null);
 
     // Accordion state
-    const [expandedArea, setExpandedArea] = useState<string | null>(null);
+    // Open areas: each one opens and closes by itself, so several can be open at once
+    const [expandedAreas, setExpandedAreas] = useState<Set<string>>(new Set());
+    const openArea = (id: any) => setExpandedAreas(prev => new Set(prev).add(String(id)));
+    const toggleArea = (id: any) => setExpandedAreas(prev => {
+        const next = new Set(prev);
+        const key = String(id);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        return next;
+    });
     // The first area opens by itself once; after that an area the inspector closes stays closed
     const firstAreaOpened = useRef(false);
     // Processes folded to their title card (key: areaId:processId); all start open
@@ -96,11 +104,11 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                     const withData = allAreas.find((a: any) => savedAreaIds.has(String(a.setupAreaId)));
                     const filtered = allAreas.filter((a: any) => isAreaAllowedForFactory(a.masterArea?.area, currentFactoryLine));
                     if (withData) {
-                        setExpandedArea(withData.setupAreaId); // open the area that already has inspections
+                        openArea(withData.setupAreaId); // open the area that already has inspections
                     } else if (filtered.length > 0) {
-                        setExpandedArea(filtered[0].setupAreaId);
+                        openArea(filtered[0].setupAreaId);
                     } else if (allAreas.length > 0) {
-                        setExpandedArea(allAreas[0].setupAreaId);
+                        openArea(allAreas[0].setupAreaId);
                     }
                 }
                 setLoading(false);
@@ -311,13 +319,11 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
 
     useEffect(() => {
         if (visibleAreas.length === 0) return;
-        // Re-opening whenever no area was open made the open area impossible to close
-        const openAreaGone = expandedArea !== null && !visibleAreas.some(a => String(a.setupAreaId) === String(expandedArea));
-        if (!firstAreaOpened.current || openAreaGone) {
-            firstAreaOpened.current = true;
-            setExpandedArea(visibleAreas[0].setupAreaId);
-        }
-    }, [visibleAreas, expandedArea]);
+        // Only on the first load: re-opening whenever no area was open made the open area impossible to close
+        if (firstAreaOpened.current) return;
+        firstAreaOpened.current = true;
+        if (!visibleAreas.some(a => expandedAreas.has(String(a.setupAreaId)))) openArea(visibleAreas[0].setupAreaId);
+    }, [visibleAreas, expandedAreas]);
 
     // Check completion across all visible areas
     const totalProgress = visibleAreas.reduce((acc, area) => {
@@ -426,7 +432,7 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                 )}
                 {visibleAreas.map(area => {
                     const { total, completed } = getAreaProgress(area);
-                    const isExpanded = expandedArea === area.setupAreaId;
+                    const isExpanded = expandedAreas.has(String(area.setupAreaId));
                     // Area is considered completed if at least one process in it has been filled
                     const isAreaCompleted = completed > 0;
 
@@ -434,7 +440,7 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                         <div key={area.setupAreaId} className="mb-4">
                             {/* Accordion Header */}
                             <button
-                                onClick={() => setExpandedArea(isExpanded ? null : area.setupAreaId)}
+                                onClick={() => toggleArea(area.setupAreaId)}
                                 className={`w-full flex items-center justify-between p-4 rounded-lg font-bold uppercase tracking-wider text-sm transition-colors ${isExpanded ? 'bg-gray-900 text-white shadow-md' : 'bg-gray-100 text-gray-700'}`}
                             >
                                 <div className="flex items-center">
