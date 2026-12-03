@@ -18,6 +18,7 @@ import { tqcRowMatchesModel } from '../../../lib/model-label';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
 import { formatAxisRate, formatRate, roundRate } from '../../../lib/format-rate';
 import { DAILY_DEFECT_LIMIT, scaleWithLimits } from '../../../lib/chart-scale';
+import { ScrollableChart } from '../../../components/charts/ScrollableChart';
 import { limitTag, OffScaleLimits } from '../../../components/charts/LimitLine';
 import { PageHeader } from '../../../components/dashboard/PageHeader';
 import { DateRangeFilter, SelectFilter, Tabs } from '../../../components/dashboard/Filters';
@@ -246,10 +247,10 @@ function CtqDashboardInner() {
                         value={activeTab}
                         onChange={tab => handleTabChange(tab as 'TQC' | 'RQC')}
                     />
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                         <SelectFilter
                             label="Factory/Cell"
-                            className="w-60"
+                            className="w-full sm:w-60"
                             value={selectedFactoryCell}
                             onChange={setSelectedFactoryCell}
                             options={[{ value: '', label: 'Semua' }, ...availableFactoryCells.map(cell => ({ value: cell, label: cell }))]}
@@ -270,6 +271,7 @@ function CtqDashboardInner() {
                             <OffScaleLimits className="mb-2" axisMax={defectAxis.domain[1]} limits={[{ name: 'defect limit', value: DAILY_DEFECT_LIMIT }]} />
                             <div className="relative flex-1 min-h-[450px]">
                                 <div className="absolute inset-0">
+                                <ScrollableChart points={chartData.length} perPoint={48}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={chartData} margin={{ top: 24, right: 30, left: 60, bottom: 110 }}>
                                         <XAxis
@@ -304,6 +306,7 @@ function CtqDashboardInner() {
                                         </Bar>
                                     </BarChart>
                                 </ResponsiveContainer>
+                                </ScrollableChart>
                                 </div>
                             </div>
                         </>

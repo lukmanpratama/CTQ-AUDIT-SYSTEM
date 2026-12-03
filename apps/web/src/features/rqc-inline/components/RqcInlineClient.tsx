@@ -464,7 +464,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 title={picked ? 'Klik untuk menghapus filter' : `Klik untuk filter ${time}`}
                 onClick={() => toggleCheckingTime(time)}
                 onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCheckingTime(time); } }}
-                className={`flex min-w-0 flex-1 cursor-pointer rounded-lg transition-opacity ${picked ? 'ring-2 ring-gold-500' : 'hover:ring-1 hover:ring-gold-500'} ${faded ? 'opacity-40' : ''}`}
+                className={`flex h-[260px] min-w-0 cursor-pointer rounded-lg transition-opacity lg:h-auto lg:flex-1 ${picked ? 'ring-2 ring-gold-500' : 'hover:ring-1 hover:ring-gold-500'} ${faded ? 'opacity-40' : ''}`}
             >
                 <Panel title={title} className="flex-1">
                     <div className="mx-auto min-h-0 w-full max-w-[120px] flex-1">
@@ -498,18 +498,19 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     ].filter(Boolean).join(' · ');
 
     return (
-        <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col bg-white font-sans text-gray-900" style={{ minWidth: '1200px' }}>
+        <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col overflow-x-clip bg-white font-sans text-gray-900">
             <PageHeader title="RQC Inline" onBack={() => router.push(modelId ? `/model-dashboard?modelId=${modelId}` : '/dashboard-view')} />
 
-            <div className="flex flex-1 flex-col gap-4 p-4">
+            <div className="flex flex-1 flex-col gap-4 p-3 lg:p-4">
             {/* Cells, checking time and date range */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 {loadingTabs
                     ? <div className="text-sm text-gray-500">Memuat menu...</div>
                     : <Tabs label="Cell" items={cellTabs} value={activeTab} onChange={selectCell} />}
 
-                <div className="flex items-center gap-3">
+                <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-3">
                     <SelectFilter
+                        className="w-full sm:w-auto"
                         label="Checking Time"
                         value={checkingTimeFilter}
                         onChange={setCheckingTimeFilter}
@@ -533,9 +534,9 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             {/* Charts stay on screen while new data loads (dimmed), so switching menus doesn't flash */}
             <div className={`flex flex-col gap-4 transition-opacity duration-300 ${loadingData || !dataReady ? 'opacity-60' : 'opacity-100'}`}>
             {/* Total Pass Rate & Line Chart Row */}
-            <div className="flex h-[280px] gap-4">
+            <div className="flex flex-col gap-4 lg:h-[280px] lg:flex-row">
                 {/* Total Pass Rate Donut */}
-                <Panel title="Total Pass Rate" className="w-[300px] shrink-0">
+                <Panel title="Total Pass Rate" className="h-[260px] lg:h-auto lg:w-[300px] lg:shrink-0">
                     <div className="relative min-h-0 flex-1">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
@@ -557,7 +558,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             </PieChart>
                         </ResponsiveContainer>
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                            <span className="text-3xl font-semibold tabular-nums text-success">{formatRate(rqcPassRate)}</span>
+                            <span className="text-2xl font-semibold tabular-nums text-success lg:text-3xl">{formatRate(rqcPassRate)}</span>
                         </div>
                     </div>
                 </Panel>
@@ -565,7 +566,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 {/* Pass Rate Line Chart */}
                 <Panel
                     title="Pass Rate"
-                    className="flex-1"
+                    className="h-[300px] min-w-0 lg:h-auto lg:flex-1"
                     action={activeDateFilter && <FilterChip onClear={() => setActiveDateFilter(null)}>{formatDate(activeDateFilter)}</FilterChip>}
                 >
                     <div className="min-h-0 flex-1">
@@ -575,27 +576,27 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             </div>
 
             {/* Defect rate of the current selection, and its Immediate Actions */}
-            <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
                     <span className="text-sm font-bold uppercase tracking-wide text-navy-700">{currentCell}{effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''}{activeDefect ? ` - ${activeDefect}` : ''}{checkingTimeFilter !== 'CHECKING TIME' ? ` - ${checkingTimeFilter}` : ''} Defect Rate {activeDateFilter ? `(${formatDate(activeDateFilter)})` : ''}</span>
                     <span className="text-3xl font-semibold tabular-nums text-danger">{formatRate(overallDefectRate)}</span>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                    <button type="button" onClick={() => openFindings('IMMEDIATE_ACTION')} className="admin-btn admin-btn-primary h-10 px-6 font-semibold uppercase">
+                    <button type="button" onClick={() => openFindings('IMMEDIATE_ACTION')} className="admin-btn admin-btn-primary h-10 flex-1 px-4 font-semibold uppercase sm:flex-none sm:px-6">
                         Immediate Action
                     </button>
-                    <button type="button" onClick={() => openFindings('CAP')} className="admin-btn admin-btn-primary h-10 px-6 font-semibold uppercase">
+                    <button type="button" onClick={() => openFindings('CAP')} className="admin-btn admin-btn-primary h-10 flex-1 px-4 font-semibold uppercase sm:flex-none sm:px-6">
                         CAP
                     </button>
                 </div>
             </div>
 
             {/* Bottom Row - 4 Charts */}
-            <div className="flex h-[360px] gap-4">
+            <div className="grid grid-cols-2 gap-4 lg:flex lg:h-[360px]">
                 {/* 1. Percentage Defect Treatment */}
                 <Panel
                     title={`Percentage Defect ${cellTreatment || effectiveArea || 'Semua Area'}`}
-                    className="flex-[2]"
+                    className="col-span-2 h-[340px] min-w-0 lg:h-auto lg:flex-[2]"
                     action={activeProcess && <FilterChip className="max-w-[220px]" onClear={() => setActiveProcess(null)}>{activeProcess}</FilterChip>}
                 >
                     <OffScaleLimits
@@ -644,7 +645,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 {/* 2. Detail Defect */}
                 <Panel
                     title="Detail Defect"
-                    className="flex-[1.5]"
+                    className="col-span-2 h-[320px] min-w-0 lg:h-auto lg:flex-[1.5]"
                     action={activeDefect && (
                         <div className="flex min-w-0 items-center gap-2">
                             <button type="button" onClick={() => openFindings('PHOTO')} className="admin-btn admin-btn-secondary h-7 px-2 text-xs font-semibold">Foto</button>
@@ -717,7 +718,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                             </div>
                         ) : (
                             <div className="min-h-0 flex-1 overflow-auto">
-                                <table className="w-full text-left text-sm">
+                                <table className="w-full min-w-[620px] text-left text-sm md:min-w-0">
                                     <thead className="sticky top-0 z-10 bg-navy-700 text-xs uppercase tracking-wide text-white">
                                         <tr>
                                             <th className="hidden whitespace-nowrap px-3 py-3 lg:table-cell">No.</th>

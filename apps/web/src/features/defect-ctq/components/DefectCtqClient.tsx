@@ -235,7 +235,7 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
         onSelect?: (bar: any) => void;
         labelWidth: number;
     }) => (
-        <Panel title={title} action={selected && <FilterChip onClear={onClear}>{selected}</FilterChip>}>
+        <Panel title={title} className="h-[var(--chart-height)] min-w-0 xl:h-auto" action={selected && <FilterChip onClear={onClear}>{selected}</FilterChip>}>
             {data.length === 0 ? <EmptyState>{summaryPayload ? 'Belum ada data.' : 'Memuat data...'}</EmptyState> : (
             <div className="min-h-[150px] flex-1">
                 <ResponsiveContainer width="100%" height="100%">
@@ -263,14 +263,14 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
         <div className="flex min-h-[calc(100vh-2rem)] flex-col bg-white font-sans">
             <PageHeader title="Summary USP CTQ Defect" highlight={modelId ? modelName : undefined} onBack={() => router.push(`/model-dashboard?modelId=${modelId}`)} />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-3 lg:p-4">
                 {/* Filters Row */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <DateRangeFilter start={startDate} end={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
                     <Tabs label="USP" items={usps.map(usp => ({ value: usp, label: usp }))} value={activeUsp} onChange={setActiveUsp} />
                     <SelectFilter
                         label="Factory/Cell"
-                        className="w-60"
+                        className="w-full sm:w-60"
                         value={cell}
                         onChange={setCell}
                         options={[{ value: '', label: 'Semua' }, ...availableCells.map(c => ({ value: c, label: c }))]}
@@ -278,13 +278,13 @@ export function DefectCtqClient({ searchParams }: { searchParams: any }) {
                 </div>
 
                 {/* KPI Boxes */}
-                <div className="flex gap-4">
+                <div className="flex flex-col gap-4 md:flex-row">
                     {kpiBoxes('RQC', 'bg-gold-500 text-navy-700', selectedProcess, rqcKpi, 'Qty Check')}
                     {kpiBoxes('TQC', 'bg-danger text-white', selectedTqcDefect, tqcKpi, 'Qty Checking')}
                 </div>
 
                 {/* CHARTS */}
-                <div className="grid flex-1 grid-cols-4 gap-3" style={{ minHeight: Math.max(360, chartRows * 36 + 70) }}>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:min-h-[var(--chart-height)] xl:flex-1 xl:grid-cols-4" style={{ '--chart-height': `${Math.max(360, chartRows * 36 + 70)}px` } as React.CSSProperties}>
                     {barChart({ title: 'RQC Defect Rate by Process', data: rqcDefectRateByProcess, dataKey: 'rate', color: RQC_COLOR, selected: selectedProcess, onClear: () => setSelectedProcess(null), onSelect: toggle(setSelectedProcess), labelWidth: 120 })}
                     {barChart({ title: 'Qty Defect (RQC)', data: rqcQtyShown, dataKey: 'qty', color: RQC_COLOR, selected: selectedProcess, onClear: () => setSelectedProcess(null), labelWidth: 120 })}
                     {barChart({ title: 'TQC Defect Rate', data: tqcDefectRate, dataKey: 'rate', color: TQC_COLOR, selected: selectedTqcDefect, onClear: () => setSelectedTqcDefect(null), onSelect: toggle(setSelectedTqcDefect), labelWidth: 140 })}
