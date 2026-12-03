@@ -1,6 +1,9 @@
 'use client';
 
 import React from 'react';
+import { CHART_FONT } from '../../lib/dashboard-theme';
+
+export const TAG_HEIGHT = 18;
 
 /**
  * Tag for a recharts <ReferenceLine label={limitTag(...)}>. The chart places it at the line itself,
@@ -14,14 +17,14 @@ export function limitTag(text: string, color: string, { anchor = 'end', raise = 
     return function LimitTag({ viewBox }: any) {
         if (!viewBox) return null;
         const { x, y, width = 0 } = viewBox;
-        const tagWidth = Math.ceil(text.length * 5.8) + 10;
+        const tagWidth = Math.ceil(text.length * 7.4) + 10;
         const horizontal = width > 0;
         const left = horizontal ? x + width - tagWidth : anchor === 'end' ? x - tagWidth : x;
-        const top = horizontal ? y - 15 : y - 15 - raise;
+        const top = horizontal ? y - TAG_HEIGHT - 1 : y - TAG_HEIGHT - 1 - raise;
         return (
             <g pointerEvents="none">
-                <rect x={left} y={top} width={tagWidth} height={14} rx={2} fill="#FFFFFF" stroke={color} />
-                <text x={left + tagWidth / 2} y={top + 10} textAnchor="middle" fontSize={9} fontWeight={700} fill={color}>
+                <rect x={left} y={top} width={tagWidth} height={TAG_HEIGHT} rx={3} fill="#FFFFFF" stroke={color} />
+                <text x={left + tagWidth / 2} y={top + 13} textAnchor="middle" fontSize={CHART_FONT} fontWeight={700} fill={color}>
                     {text}
                 </text>
             </g>

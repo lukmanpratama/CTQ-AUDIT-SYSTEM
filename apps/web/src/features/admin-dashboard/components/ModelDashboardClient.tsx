@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '../../../lib/api-client';
-import { ChevronDown, X } from 'lucide-react';
 import { DashboardKpiSidebar } from './DashboardKpiSidebar';
 import { DailyPassRateChart } from './DailyPassRateChart';
 import { WeeklyDefectRateChart } from './WeeklyDefectRateChart';
@@ -11,9 +10,17 @@ import { ProcessDefectCharts } from './ProcessDefectCharts';
 import { CapDefectTrendModal } from './CapDefectTrendModal';
 import { modelLabel } from '../../../lib/model-label';
 import { roundRate } from '../../../lib/format-rate';
-import { formatDate, formatDateRange, formatWeek } from '../../../lib/format-date';
 import { useDataRefresh } from '../../../lib/use-data-refresh';
-import { BrandLogo } from '../../../components/BrandLogo';
+import { PageHeader } from '../../../components/dashboard/PageHeader';
+import { DateRangeFilter, SelectFilter } from '../../../components/dashboard/Filters';
+
+// The other dashboards of a model
+const MODEL_PAGES = [
+    { label: 'Defect CTQ', path: 'defect-ctq' },
+    { label: 'CTQ', path: 'ctq' },
+    { label: 'RQC Inline', path: 'rqc-inline' },
+    { label: 'TQC EOL', path: 'tqc-eol' },
+];
 
 export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
     const router = useRouter();
@@ -31,6 +38,9 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
     const [defectRateRqc, setDefectRateRqc] = useState<number>(0);
     const [defectRateTqc, setDefectRateTqc] = useState<number>(0);
 
+    // False until the first load has finished, so empty cards don't claim there is no data
+    const [loaded, setLoaded] = useState(false);
+
     // Trend Data
     const [dailyTrend, setDailyTrend] = useState<any[]>([]);
     const [weeklyTrend, setWeeklyTrend] = useState<any[]>([]);
@@ -39,33 +49,19 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
     // Date Filter State
     const [globalStartDate, setGlobalStartDate] = useState<string>('');
     const [globalEndDate, setGlobalEndDate] = useState<string>('');
-    const [tempStartDate, setTempStartDate] = useState<string>('');
+    const [activeFilter, setActiveFilter] = useState<{ type: 'day' | 'week', label: string, start: string, end: string } | null>(null);
 
     // Modals
     const [isCapModalOpen, setIsCapModalOpen] = useState(false);
-    const [tempEndDate, setTempEndDate] = useState<string>('');
-    const [activeFilter, setActiveFilter] = useState<{ type: 'day' | 'week', label: string, start: string, end: string } | null>(null);
-    const [isDateFilterOpen, setIsDateFilterOpen] = useState(false);
 
     // Factory/Cell Filter State
-    const [isFactoryFilterOpen, setIsFactoryFilterOpen] = useState(false);
     const [availableFactoryCells, setAvailableFactoryCells] = useState<string[]>([]);
     const [globalCell, setGlobalCell] = useState<string>('');
 
-    const applyDateFilter = () => {
-        setGlobalStartDate(tempStartDate);
-        setGlobalEndDate(tempEndDate);
+    const changeDateRange = (start: string, end: string) => {
+        setGlobalStartDate(start);
+        setGlobalEndDate(end);
         setActiveFilter(null); // reset cross filter when global changes
-        setIsDateFilterOpen(false);
-    };
-
-    const clearDateFilter = () => {
-        setGlobalStartDate('');
-        setGlobalEndDate('');
-        setTempStartDate('');
-        setTempEndDate('');
-        setActiveFilter(null);
-        setIsDateFilterOpen(false);
     };
 
     // Reload when someone adds / changes data
@@ -141,6 +137,8 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                 }
             } catch (error) {
                 console.error("Failed to fetch dashboard data:", error);
+            } finally {
+                setLoaded(true);
             }
         };
 
@@ -228,56 +226,30 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
             className="w-full bg-white text-gray-900 font-sans flex flex-col"
             style={{ height: 'calc(100vh - 24px)', minHeight: '560px', overflow: 'auto' }}
         >
-            <div className="flex-1 flex flex-col p-4 gap-3 min-h-0" style={{ minWidth: '1000px' }}>
-                {/* ===== TOP HEADER: Title + Back ===== */}
-                <div className="flex items-start justify-between shrink-0">
-                    <div className="flex items-center" style={{ width: '22%', maxWidth: '300px' }}>
-                        <BrandLogo size={44} className="border border-navy-100 shadow" />
-                    </div>
-                    <div className="flex-1 text-center flex items-center justify-center">
-                        <h1 className="text-2xl md:text-3xl font-extrabold uppercase tracking-wide text-navy-700 leading-tight">
-                            DASHBOARD CTQ AUDIT <span className="text-gold-600">{modelName}</span>
-                        </h1>
-                    </div>
-                    <div className="flex items-start justify-end" style={{ width: '22%', maxWidth: '300px' }}>
-                        <button
-                            onClick={() => router.push('/dashboard-view')}
-                            className="bg-gold-500 hover:bg-gold-600 text-navy-700 font-bold py-2 px-6 rounded-md shadow-md text-sm uppercase transition-colors"
-                        >
-                            ← BACK
-                        </button>
-                    </div>
-                </div>
+            <div className="flex-1 flex flex-col min-h-0" style={{ minWidth: '1000px' }}>
+                <PageHeader title="Dashboard CTQ Audit" highlight={modelName} onBack={() => router.push('/dashboard-view')} />
 
                 {/* ===== TWO COLUMN MAIN CONTENT ===== */}
-                <div className="flex flex-1 gap-4 min-h-0">
+                <div className="flex flex-1 gap-4 min-h-0 p-4">
 
-                    {/* LEFT COLUMN: Photo, Badges, KPIs, Weekly Chart */}
-                    <div className="flex flex-col gap-3 shrink-0 relative min-h-0 overflow-hidden" style={{ width: '22%', maxWidth: '300px' }}>
+                    {/* LEFT COLUMN: Photo, CTQ types, KPIs, Weekly Chart */}
+                    <div className="flex flex-col gap-3 shrink-0 min-h-0 overflow-hidden" style={{ width: '22%', maxWidth: '300px' }}>
 
-                        {/* Enlarged Photo */}
-                        <div className="flex flex-col items-center shrink-0">
-                            <div className="w-full bg-white rounded-xl shadow-[0_0_15px_rgba(0,0,0,0.05)] border border-gray-100 flex items-center justify-center p-3 mb-1">
-                                <img
-                                    src={modelPicture}
-                                    alt={modelName}
-                                    className="w-[90%] object-contain drop-shadow-md"
-                                    style={{ maxHeight: 'min(140px, 13vh)' }}
-                                />
-                            </div>
+                        {/* Model photo */}
+                        <div className="w-full shrink-0 rounded-lg border border-gray-200 bg-white flex items-center justify-center p-3">
+                            <img
+                                src={modelPicture}
+                                alt={modelName}
+                                className="w-[90%] object-contain"
+                                style={{ maxHeight: 'min(140px, 13vh)' }}
+                            />
                         </div>
 
-                        {/* Active Filter Clear Button (if active) */}
-                        {activeFilter && (
-                            <button onClick={() => setActiveFilter(null)} className="absolute top-[210px] left-0 bg-red-100 text-red-600 border border-red-200 text-xs px-2 py-1 rounded shadow hover:bg-red-200 z-50">
-                                Clear Filter: {activeFilter.type === 'week' ? formatWeek(activeFilter.label) : formatDate(activeFilter.label)} ✕
-                            </button>
-                        )}
-
-                        {/* KPI Sidebar (Green Boxes & Donut) */}
+                        {/* CTQ types and total pass rate */}
                         <DashboardKpiSidebar
                             modelId={modelId}
                             ctqData={ctqKpis}
+                            loading={!loaded}
                             passRate={totalPassRate}
                             passRateRqc={passRateRqc}
                             passRateTqc={passRateTqc}
@@ -286,9 +258,10 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         />
 
                         {/* Weekly Defect Chart */}
-                        <div className="shrink-0 border border-gray-200 rounded-sm relative min-w-0" style={{ height: '35%' }}>
+                        <div className="shrink-0 relative min-w-0" style={{ height: '35%' }}>
                             <WeeklyDefectRateChart
                                 data={weeklyTrend}
+                                loading={!loaded}
                                 activeFilter={activeFilter}
                                 onCapClick={() => setIsCapModalOpen(true)}
                                 onWeekClick={(weekLabel) => {
@@ -318,111 +291,32 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
 
                     {/* RIGHT COLUMN: Nav bar + Daily Chart + Process Charts */}
                     <div className="flex flex-col flex-1 gap-3 min-w-0 min-h-0">
-                        {/* NAVIGATION / FILTER BAR */}
-                        <div className="flex items-stretch gap-2 shrink-0">
-                            {/* Date Picker */}
-                            <div className="relative flex-[2] min-w-0">
-                                <button
-                                    onClick={() => setIsDateFilterOpen(!isDateFilterOpen)}
-                                    className="w-full h-full bg-navy-600 hover:bg-navy-700 text-white font-bold py-2.5 px-4 rounded-md shadow-md text-sm flex items-center justify-between transition-colors"
-                                >
-                                    <span className="truncate flex-1 text-left">
-                                        {globalStartDate || globalEndDate ? formatDateRange(globalStartDate, globalEndDate) : 'Pilih rentang tanggal'}
-                                    </span>
-                                    <ChevronDown className="w-4 h-4 shrink-0 ml-1" />
-                                </button>
-
-                                {isDateFilterOpen && (
-                                    <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 shadow-xl rounded-md p-4 z-50 w-72">
-                                        <div className="flex justify-between items-center mb-3">
-                                            <span className="font-bold text-sm text-gray-700">Filter Tanggal</span>
-                                            <button onClick={() => setIsDateFilterOpen(false)} className="text-gray-400 hover:text-gray-600">
-                                                <X className="w-4 h-4" />
-                                            </button>
-                                        </div>
-                                        <div className="space-y-3">
-                                            <div>
-                                                <label className="block text-xs font-medium text-gray-700 mb-1">Start Date</label>
-                                                <input type="date" className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm" value={tempStartDate || globalStartDate} onChange={(e) => setTempStartDate(e.target.value)} />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-medium text-gray-700 mb-1">End Date</label>
-                                                <input type="date" className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm" value={tempEndDate || globalEndDate} onChange={(e) => setTempEndDate(e.target.value)} />
-                                            </div>
-                                            <div className="flex gap-2 pt-2">
-                                                <button onClick={clearDateFilter} className="flex-1 border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 py-1.5 rounded text-sm font-medium">Clear</button>
-                                                <button onClick={applyDateFilter} className="flex-1 bg-navy-600 text-white hover:bg-navy-700 py-1.5 rounded text-sm font-medium">Apply</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* FACTORY/CELL FILTER */}
-                            <div className="relative flex-[2] min-w-0">
-                                <button
-                                    onClick={() => setIsFactoryFilterOpen(!isFactoryFilterOpen)}
-                                    className="h-full w-full bg-white hover:bg-gray-50 text-gray-700 font-bold py-2.5 px-4 rounded-md shadow-md text-sm flex items-center justify-between border border-gray-300 transition-colors"
-                                >
-                                    <span className="truncate">{globalCell || 'FACTORY/CELL'}</span>
-                                    <ChevronDown className="w-4 h-4 ml-2 shrink-0 text-gray-500" />
-                                </button>
-                                {isFactoryFilterOpen && (
-                                    <div className="absolute top-full left-0 right-auto md:right-0 md:left-auto mt-1 bg-white border border-gray-200 shadow-xl rounded-md p-2 z-50 min-w-[200px] max-h-60 overflow-y-auto">
-                                        <button
-                                            onClick={() => { setGlobalCell(''); setIsFactoryFilterOpen(false); }}
-                                            className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${!globalCell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
-                                        >
-                                            Semua Factory/Cell
-                                        </button>
-                                        {availableFactoryCells.map(cell => (
-                                            <button
-                                                key={cell}
-                                                onClick={() => { setGlobalCell(cell); setIsFactoryFilterOpen(false); }}
-                                                className={`w-full text-left px-3 py-2 text-sm hover:bg-gray-100 rounded ${globalCell === cell ? 'font-bold text-navy-600' : 'text-gray-700'}`}
-                                            >
-                                                {cell}
-                                            </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* DEFECT CTQ button (orange) */}
-                            <button
-                                onClick={() => router.push(modelId ? `/model-dashboard/defect-ctq?modelId=${modelId}` : '/model-dashboard/defect-ctq')}
-                                className="flex-1 bg-gold-500 hover:bg-gold-600 text-navy-700 font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
-                            >
-                                DEFECT CTQ
-                            </button>
-
-                            {/* CTQ button (red) */}
-                            <button
-                                onClick={() => router.push(modelId ? `/model-dashboard/ctq?modelId=${modelId}` : '/model-dashboard/ctq')}
-                                className="flex-1 bg-[#D9262C] hover:bg-red-700 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
-                            >
-                                CTQ
-                            </button>
-
-                            {/* RQC INLINE button (blue) */}
-                            <button
-                                className="flex-1 bg-navy-700 hover:bg-navy-700 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
-                                onClick={() => router.push(modelId ? `/model-dashboard/rqc-inline?modelId=${modelId}` : '/model-dashboard/rqc-inline')}
-                            >
-                                RQC INLINE
-                            </button>
-
-                            {/* TQC EOL button (red) */}
-                            <button
-                                onClick={() => router.push(modelId ? `/model-dashboard/tqc-eol?modelId=${modelId}` : '/model-dashboard/tqc-eol')}
-                                className="flex-1 bg-[#E53935] hover:bg-red-700 text-white font-bold py-2.5 px-5 rounded-md shadow-md text-sm whitespace-nowrap transition-colors text-center"
-                            >
-                                TQC EOL
-                            </button>
+                        {/* Filters on the left, the model's other dashboards on the right */}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <DateRangeFilter start={globalStartDate} end={globalEndDate} onChange={changeDateRange} />
+                            <SelectFilter
+                                label="Factory/Cell"
+                                className="w-52"
+                                value={globalCell}
+                                onChange={setGlobalCell}
+                                options={[{ value: '', label: 'Semua' }, ...availableFactoryCells.map(cell => ({ value: cell, label: cell }))]}
+                            />
+                            <nav aria-label="Dashboard model" className="ml-auto flex flex-wrap gap-2">
+                                {MODEL_PAGES.map(page => (
+                                    <button
+                                        key={page.path}
+                                        type="button"
+                                        onClick={() => router.push(modelId ? `/model-dashboard/${page.path}?modelId=${modelId}` : `/model-dashboard/${page.path}`)}
+                                        className="admin-btn admin-btn-primary font-semibold uppercase"
+                                    >
+                                        {page.label}
+                                    </button>
+                                ))}
+                            </nav>
                         </div>
 
                         {/* Daily Pass Rate Chart */}
-                        <div className="flex-1 overflow-hidden border border-gray-200 rounded-sm">
+                        <div className="flex-1 min-h-0 overflow-hidden">
                             <DailyPassRateChart
                                 data={activeFilter?.type === 'week'
                                     ? dailyTrend.filter((d: any) => {
@@ -432,6 +326,8 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                                     })
                                     : dailyTrend}
                                 activeFilter={activeFilter}
+                                loading={!loaded}
+                                onClearFilter={() => setActiveFilter(null)}
                                 onDateClick={(clickedDate) => {
                                     if (activeFilter && activeFilter.label === clickedDate) {
                                         setActiveFilter(null);
@@ -450,7 +346,7 @@ export function ModelDashboardClient({ searchParams }: { searchParams: any }) {
                         </div>
 
                         {/* Process Defect Charts */}
-                        <div className="flex-1 overflow-hidden border border-gray-200 rounded-sm">
+                        <div className="flex-1 min-h-0 overflow-hidden rounded-lg border border-gray-200 p-2">
                             <ProcessDefectCharts
                                 modelId={modelId}
                                 startDate={activeFilter ? activeFilter.start : globalStartDate}

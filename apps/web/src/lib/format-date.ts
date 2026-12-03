@@ -17,10 +17,6 @@ export function formatDate(value?: string | number | Date | null): string {
     return `${date.getDate()} ${MONTHS_ID[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-export function formatDateRange(start?: string, end?: string): string {
-    return `${start ? formatDate(start) : 'Awal'} – ${end ? formatDate(end) : 'Akhir'}`;
-}
-
 /** "Oct 2026 W 3" -> "W3 Okt 2026", "W3 Oct" -> "W3 Okt". Anything else is returned unchanged. */
 export function formatWeek(label?: string | null): string {
     const text = String(label ?? '');

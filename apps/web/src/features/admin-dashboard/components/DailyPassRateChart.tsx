@@ -16,11 +16,14 @@ import {
     Cell
 } from 'recharts';
 import { formatAxisRate, formatRate } from '../../../lib/format-rate';
-import { formatDate } from '../../../lib/format-date';
+import { formatDate, formatWeek } from '../../../lib/format-date';
 import { DAILY_DEFECT_LIMIT, zeroBasedScale } from '../../../lib/chart-scale';
 import { limitTag } from '../../../components/charts/LimitLine';
+import { EmptyState, Panel } from '../../../components/dashboard/Panel';
+import { FilterChip } from '../../../components/dashboard/Filters';
+import { CHART_FONT, COLOR } from '../../../lib/dashboard-theme';
 
-export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?: any[], onDateClick?: (date: string) => void, activeFilter?: any }) {
+export function DailyPassRateChart({ data, loading, onDateClick, activeFilter, onClearFilter }: { data?: any[], loading?: boolean, onDateClick?: (date: string) => void, activeFilter?: any, onClearFilter: () => void }) {
     const chartData = data && data.length > 0 ? data : [];
 
     const isFaded = (entryDate: string) => {
@@ -37,6 +40,8 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
     };
 
     const finalData = chartData;
+    // With many days the pass rate values alternate height so they don't run into each other
+    const staggerValues = chartData.length > 15;
 
     // Right axis keeps the daily limit in view, and grows when a day goes past it
     const defectAxis = zeroBasedScale(
@@ -51,18 +56,18 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
             const defectRateRqc = payload.find((p: any) => p.dataKey === 'defectRateRqc')?.value ?? 0;
 
             return (
-                <div className="bg-white/90 backdrop-blur-sm p-3 border border-gray-200 text-xs shadow-lg rounded">
+                <div className="rounded-md border border-gray-200 bg-white p-3 text-xs shadow-lg">
                     <p className="font-bold text-gray-700 mb-2">{formatDate(label)}</p>
                     <p className="text-navy-700 font-medium flex justify-between gap-4">
                         <span>PASS RATE</span> <span>{formatRate(passRate)}</span>
                     </p>
-                    <p className="text-[#D9262C] font-medium flex justify-between gap-4">
+                    <p className="text-danger font-medium flex justify-between gap-4">
                         <span>DEFECT RATE TQC</span> <span>{formatRate(defectRate)}</span>
                     </p>
-                    <p className="text-gold-500 font-medium flex justify-between gap-4">
+                    <p className="text-gold-700 font-medium flex justify-between gap-4">
                         <span>DEFECT RATE RQC</span> <span>{formatRate(defectRateRqc)}</span>
                     </p>
-                    <p className="text-red-400 font-medium flex justify-between gap-4">
+                    <p className="text-danger font-medium flex justify-between gap-4">
                         <span>AVG DEFECT RATE</span> <span>{formatRate(payload.find((p: any) => p.dataKey === 'avgDefectRate')?.value ?? 0)}</span>
                     </p>
                 </div>
@@ -79,7 +84,7 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
         const dataItem = finalData[index];
         const faded = dataItem ? isFaded(dataItem.date) : false;
         return (
-            <text x={x + width / 2} y={y - 8} fill={color} textAnchor="middle" fontSize={11} fontWeight="bold" fillOpacity={faded ? 0.2 : 1}>
+            <text x={x + width / 2} y={y - 8} fill={color} textAnchor="middle" fontSize={CHART_FONT} fontWeight="bold" fillOpacity={faded ? 0.2 : 1}>
                 {displayValue}
             </text>
         );
@@ -93,45 +98,36 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
         const dataItem = finalData[index];
         const faded = dataItem ? isFaded(dataItem.date) : false;
         return (
-            <text x={x} y={y + dy + dyValue} fill={color} textAnchor="middle" fontSize={11} fontWeight="bold" fillOpacity={faded ? 0.2 : 1}>
+            <text x={x} y={y + dy + dyValue} fill={color} textAnchor="middle" fontSize={CHART_FONT} fontWeight="bold" fillOpacity={faded ? 0.2 : 1}>
                 {displayValue}
             </text>
         );
     };
 
     return (
-        <div className="bg-white h-full w-full flex flex-col p-2 overflow-hidden">
-            {/* Custom Header Title */}
-            <h2 className="text-center text-sm font-bold tracking-wide uppercase text-gray-800 mb-1">
-                DAILY PASS RATE CTQ
-            </h2>
-
-            {/* Custom Legend */}
-            <div className="flex justify-center items-center gap-6 text-[10px] sm:text-xs font-semibold text-gray-600 mb-4 uppercase mt-1">
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-0.5 bg-navy-700"></div>
-                    <span>PASS RATE</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-4 h-3 bg-[#D9262C]"></div>
-                    <span>DEFECT RATE TQC</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-4 h-3 bg-gold-500"></div>
-                    <span>DEFECT RATE RQC</span>
-                </div>
-                <div className="flex items-center gap-2">
-                    <div className="w-6 h-px bg-[#D9262C]"></div>
-                    <span>AVG DEFECT RATE</span>
-                </div>
+        <Panel
+            title="Daily Pass Rate CTQ"
+            className="h-full w-full overflow-hidden"
+            action={activeFilter && (
+                <FilterChip onClear={onClearFilter}>
+                    {activeFilter.type === 'week' ? formatWeek(activeFilter.label) : formatDate(activeFilter.label)}
+                </FilterChip>
+            )}
+        >
+            <div className="flex flex-wrap justify-center gap-x-6 gap-y-1 text-xs font-semibold uppercase text-gray-600">
+                <span className="flex items-center gap-2"><span className="h-0.5 w-6 bg-navy-700" />Pass Rate</span>
+                <span className="flex items-center gap-2"><span className="h-3 w-4 bg-danger" />Defect Rate TQC</span>
+                <span className="flex items-center gap-2"><span className="h-3 w-4 bg-gold-500" />Defect Rate RQC</span>
+                <span className="flex items-center gap-2"><span className="h-px w-6 bg-danger" />Avg Defect Rate</span>
             </div>
 
+            {chartData.length === 0 ? <EmptyState>{loading ? 'Memuat data...' : 'Belum ada data pass rate.'}</EmptyState> : (
             <div className="flex-1 w-full relative min-h-0">
                 <ResponsiveContainer width="100%" height="100%">
                     <ComposedChart
                         data={finalData}
                         margin={{
-                            top: 25,
+                            top: staggerValues ? 38 : 25,
                             right: 40,
                             left: 10,
                             bottom: 10,
@@ -144,13 +140,13 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                         style={{ cursor: onDateClick ? 'pointer' : 'default' }}
                     >
                         {/* Horizontal lines only, very light */}
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={COLOR.grid} />
 
                         <XAxis
                             dataKey="date"
                             axisLine={true}
                             tickLine={true}
-                            tick={{ fontSize: 12, fill: '#4B5563', fontWeight: 600 }}
+                            tick={{ fontSize: CHART_FONT, fill: COLOR.label, fontWeight: 600 }}
                             tickFormatter={formatDate}
                             dy={10}
                         />
@@ -162,9 +158,9 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             ticks={[0, 50, 100]}
                             axisLine={false}
                             tickLine={false}
-                            tick={{ fontSize: 13, fill: '#6B7280', fontWeight: 500 }}
+                            tick={{ fontSize: CHART_FONT, fill: COLOR.label }}
                             tickFormatter={formatAxisRate}
-                            label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: 12, fill: '#9CA3AF', fontWeight: 'bold', textAnchor: 'middle' } }}
+                            label={{ value: 'PASS RATE', angle: -90, position: 'insideLeft', offset: -5, style: { fontSize: CHART_FONT, fill: COLOR.label, fontWeight: 'bold', textAnchor: 'middle' } }}
                         />
 
                         {/* Right Axis: Defect Rate */}
@@ -175,59 +171,59 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                             ticks={defectAxis.ticks}
                             axisLine={false}
                             tickLine={false}
-                            tick={{ fontSize: 13, fill: '#6B7280', fontWeight: 500 }}
+                            tick={{ fontSize: CHART_FONT, fill: COLOR.label }}
                             tickFormatter={formatAxisRate}
-                            label={{ value: 'DEFECT RATE', angle: -90, position: 'insideRight', offset: 0, style: { fontSize: 12, fill: '#9CA3AF', fontWeight: 'bold', textAnchor: 'middle' } }}
+                            label={{ value: 'DEFECT RATE', angle: -90, position: 'insideRight', offset: 0, style: { fontSize: CHART_FONT, fill: COLOR.label, fontWeight: 'bold', textAnchor: 'middle' } }}
                         />
 
                         {/* Daily limit, tagged on the line */}
-                        <ReferenceLine y={DAILY_DEFECT_LIMIT} yAxisId="right" stroke="#D9262C" strokeDasharray="5 5" label={limitTag(`DAILY DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, '#B91C1C')} />
+                        <ReferenceLine y={DAILY_DEFECT_LIMIT} yAxisId="right" stroke={COLOR.defect} strokeDasharray="5 5" label={limitTag(`DAILY DEFECT LIMIT >${DAILY_DEFECT_LIMIT}%`, COLOR.defect)} />
 
                         <Tooltip content={<CustomTooltip />} />
 
                         {/* Values on the chart exactly like mockup */}
-                        <Bar yAxisId="right" dataKey="defectRate" fill="#D9262C" maxBarSize={35} name="DEFECT RATE TQC">
+                        <Bar yAxisId="right" dataKey="defectRate" fill={COLOR.defect} maxBarSize={35} name="DEFECT RATE TQC">
                             {chartData.map((entry: any, index: number) => (
-                                <Cell key={`cell-tqc-${index}`} fill="#D9262C" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
+                                <Cell key={`cell-tqc-${index}`} fill={COLOR.defect} fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRate" content={(props: any) => <CustomBarLabel {...props} color="#D9262C" formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
+                            <LabelList dataKey="defectRate" content={(props: any) => <CustomBarLabel {...props} color={COLOR.defect} formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
                         </Bar>
 
-                        <Bar yAxisId="right" dataKey="defectRateRqc" fill="#F5A623" maxBarSize={35} name="DEFECT RATE RQC">
+                        <Bar yAxisId="right" dataKey="defectRateRqc" fill={COLOR.gold} maxBarSize={35} name="DEFECT RATE RQC">
                             {chartData.map((entry: any, index: number) => (
-                                <Cell key={`cell-rqc-${index}`} fill="#F5A623" fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
+                                <Cell key={`cell-rqc-${index}`} fill={COLOR.gold} fillOpacity={isFaded(entry.date) ? 0.2 : 1} />
                             ))}
-                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color="#F5A623" formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
+                            <LabelList dataKey="defectRateRqc" content={(props: any) => <CustomBarLabel {...props} color={COLOR.goldDark} formatter={(v: number) => v > 0 ? formatRate(v) : ''} />} />
                         </Bar>
 
                         <Line
                             yAxisId="left"
                             type="monotone"
                             dataKey="passRate"
-                            stroke="#0E2947"
+                            stroke={COLOR.navy}
                             strokeWidth={2}
                             dot={(props: any) => {
                                 const { cx, cy, payload } = props;
                                 const faded = isFaded(payload.date);
                                 if (isNaN(cx) || isNaN(cy)) return <></>;
-                                return <circle key={`dot-${payload.date}`} cx={cx} cy={cy} r={4} fill="#0E2947" fillOpacity={faded ? 0.2 : 1} stroke="none" />;
+                                return <circle key={`dot-${payload.date}`} cx={cx} cy={cy} r={4} fill={COLOR.navy} fillOpacity={faded ? 0.2 : 1} stroke="none" />;
                             }}
                             activeDot={{ r: 6 }}
                         >
-                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color="#0E2947" formatter={formatRate} dyValue={0} />} />
+                            <LabelList dataKey="passRate" content={(props: any) => <CustomLineLabel {...props} color={COLOR.navy} formatter={formatRate} dyValue={staggerValues && props.index % 2 === 1 ? -14 : 0} />} />
                         </Line>
 
                         <Line
                             yAxisId="right"
                             type="monotone"
                             dataKey="avgDefectRate"
-                            stroke="#D9262C"
+                            stroke={COLOR.defect}
                             strokeWidth={1.5}
                             dot={(props: any) => {
                                 const { cx, cy, payload } = props;
                                 const faded = isFaded(payload.date);
                                 if (isNaN(cx) || isNaN(cy)) return <></>;
-                                return <circle key={`dot-avg-${payload.date}`} cx={cx} cy={cy} r={4} fill="#D9262C" fillOpacity={faded ? 0.2 : 1} stroke="none" />;
+                                return <circle key={`dot-avg-${payload.date}`} cx={cx} cy={cy} r={4} fill={COLOR.defect} fillOpacity={faded ? 0.2 : 1} stroke="none" />;
                             }}
                             activeDot={{ r: 6 }}
                         />
@@ -236,6 +232,7 @@ export function DailyPassRateChart({ data, onDateClick, activeFilter }: { data?:
                     </ComposedChart>
                 </ResponsiveContainer>
             </div>
-        </div>
+            )}
+        </Panel>
     );
 }

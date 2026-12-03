@@ -4,6 +4,9 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { apiClient } from '../../../lib/api-client';
 import { formatRate } from '../../../lib/format-rate';
+import { PageHeader } from '../../../components/dashboard/PageHeader';
+import { DateRangeFilter } from '../../../components/dashboard/Filters';
+import { EmptyState, StatTile } from '../../../components/dashboard/Panel';
 
 interface CtqDetailProps {
     searchParams: any;
@@ -47,200 +50,113 @@ export function CtqDetailClient({ searchParams }: CtqDetailProps) {
         fetchDetails();
     }, [modelId, ctqType, startDate, endDate]);
 
-    return (
-        <div className="w-full h-screen bg-white flex flex-col font-sans overflow-hidden">
-            {/* Main CTQ Header: brand navy with a gold underline */}
-            <div className="bg-navy-700 w-full text-white text-center py-2 shrink-0 border-b-4 border-gold-500">
-                <h1 className="text-2xl font-extrabold uppercase tracking-widest">{ctqType}</h1>
+    // One process: its name over the pass rate and the defect rate
+    const processCard = (proc: any, key: number, markUsp: boolean) => (
+        <div key={key} className="flex w-full flex-col rounded-lg border border-gray-200 bg-white p-2">
+            <div className="mb-2 px-1 text-center text-xs font-bold uppercase tracking-wide text-gray-900">
+                {proc.processName}
+                {markUsp && proc.isSellingPoint && <span className="text-gold-700"> - USP</span>}
             </div>
-
-            <div className="flex-1 overflow-y-auto p-4 md:p-6 custom-scrollbar relative">
-
-                {/* Date Filter & CLEAR */}
-                <div className="mb-6 flex justify-start pl-2">
-                    <div className="bg-navy-700 p-1.5 flex gap-2 rounded items-center shadow shadow-navy-200">
-                        <span className="text-white text-xs font-semibold px-2">Pilih rentang tanggal:</span>
-                        <input
-                            type="date"
-                            className="text-xs px-2 py-1 rounded border-none outline-none cursor-pointer"
-                            value={startDate}
-                            onChange={(e) => setStartDate(e.target.value)}
-                        />
-                        <span className="text-white text-xs font-bold">-</span>
-                        <input
-                            type="date"
-                            className="text-xs px-2 py-1 rounded border-none outline-none cursor-pointer"
-                            value={endDate}
-                            onChange={(e) => setEndDate(e.target.value)}
-                        />
-                        <button
-                            onClick={() => { setStartDate(''); setEndDate(''); }}
-                            className="bg-white text-red-500 font-bold px-2 py-1 text-xs rounded hover:bg-gray-100"
-                        >
-                            CLEAR
-                        </button>
+            <div className="flex gap-2">
+                {[
+                    { label: 'Pass Rate', value: proc.passRate, color: 'bg-success' },
+                    { label: 'Defect Rate', value: proc.defectRate, color: 'bg-danger' },
+                ].map(figure => (
+                    <div key={figure.label} className={`flex flex-1 flex-col items-center rounded-md py-1 text-white ${figure.color}`}>
+                        <span className="text-xs font-semibold uppercase">{figure.label}</span>
+                        <span className="text-xl font-semibold tabular-nums">{formatRate(figure.value)}</span>
                     </div>
+                ))}
+            </div>
+        </div>
+    );
+
+    const areaCard = (title: string, key: number | string, children: React.ReactNode) => (
+        <div key={key} className="flex w-full flex-col overflow-hidden rounded-lg border border-gray-200 bg-white">
+            <h2 className="border-b border-gray-200 bg-navy-50 py-2 text-center text-sm font-bold uppercase tracking-wide text-navy-700">{title}</h2>
+            <div className="flex flex-col gap-3 p-3">{children}</div>
+        </div>
+    );
+
+    // Processes without a USP are listed together at the bottom
+    const unassignedAreas = areas.map(area => ({
+        ...area,
+        processes: area.processes.filter((p: any) => !p.uspName || p.uspName === '-')
+    })).filter(area => area.processes.length > 0);
+
+    return (
+        <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col bg-white font-sans">
+            <PageHeader title={ctqType} onBack={() => router.back()} />
+
+            <div className="flex flex-col gap-4 p-4">
+                <div className="flex">
+                    <DateRangeFilter start={startDate} end={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
                 </div>
 
                 {loading ? (
-                    <div className="flex h-40 items-center justify-center text-gray-400 font-semibold mt-10">Memuat Data...</div>
+                    <EmptyState className="h-40">Memuat data...</EmptyState>
                 ) : (
-                    <div className="flex flex-col gap-6 items-center px-2 pb-20">
-
-                        {/* Container that handles the USP columns side-by-side if multiple */}
-                        <div className={`grid grid-cols-1 items-start gap-4 w-full px-2 ${uspGroups.filter(u => u.name !== '-').length > 1 ? 'xl:grid-cols-2' : ''}`}>
-                            {uspGroups.filter(u => u.name !== '-').map((usp: any, idx: number) => {
-                                // Filter Areas to only include processes belonging to THIS USP
-                                const filteredAreas = areas.map(area => {
-                                    return {
-                                        ...area,
-                                        processes: area.processes.filter((p: any) => p.uspName === usp.name)
-                                    };
-                                }).filter(area => area.processes.length > 0);
-
-                                // Calculate Mathematical Average (processes without input in the date range are excluded)
-                                let totalProcs = 0;
-                                let totalPassRate = 0;
-                                let totalDefectRate = 0;
-                                filteredAreas.forEach(area => {
-                                    area.processes.forEach((p: any) => {
-                                        if (p.hasData === false) return;
-                                        totalProcs++;
-                                        totalPassRate += p.passRate;
-                                        totalDefectRate += p.defectRate;
-                                    });
-                                });
-
-                                const avgPassRate = totalProcs > 0 ? totalPassRate / totalProcs : usp.passRate;
-                                const avgDefectRate = totalProcs > 0 ? totalDefectRate / totalProcs : usp.defectRate;
-
-                                return (
-                                    <div key={idx} className="flex flex-col gap-4 w-full">
-
-                                        {/* USP Top Card (Orange/Gold Header) */}
-                                        <div className="w-full bg-white flex flex-col pt-1 shadow-[0_2px_4px_rgba(0,0,0,0.06)] rounded-sm">
-                                            <div className="bg-gold-500 text-center py-2 rounded-t-sm">
-                                                <span className="text-navy-700 font-extrabold text-[13px] tracking-wide uppercase">{usp.name}</span>
-                                            </div>
-                                            <div className="flex p-3 gap-3 border-x border-b border-gray-300 rounded-b-sm">
-                                                <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
-                                                    <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">PASS RATE {usp.name}</span>
-                                                    <span className="text-2xl font-light text-[#30AA46]">{formatRate(avgPassRate)}</span>
-                                                </div>
-                                                <div className="flex-1 flex flex-col justify-start items-start bg-white rounded border border-gray-200 p-2 shadow-sm">
-                                                    <span className="text-[10px] text-navy-700 font-semibold uppercase mb-1">DEFECT RATE {usp.name}</span>
-                                                    <span className="text-2xl font-light text-[#D23B33]">{formatRate(avgDefectRate)}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Area Blocks for this specific USP */}
-                                        <div className="flex flex-col gap-4 w-full">
-                                            {filteredAreas.map((area: any, aidx: number) => (
-                                                <div key={aidx} className="flex flex-col w-full bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
-                                                    {/* Area Header */}
-                                                    <div className="bg-navy-500 text-white text-center py-1.5">
-                                                        <h2 className="font-extrabold text-sm uppercase tracking-widest">{area.areaName}</h2>
-                                                    </div>
-
-                                                    <div className="p-3 flex flex-col gap-3 bg-[#FDFDFD]">
-                                                        {area.processes.map((proc: any, pidx: number) => (
-                                                            <div key={pidx} className="bg-white border border-gray-300 rounded-md p-2 flex flex-col w-full shadow-sm">
-                                                                <div className="text-center mb-1.5 px-1">
-                                                                    <span className="text-[10px] font-extrabold text-black uppercase tracking-wide">
-                                                                        {proc.processName}
-                                                                    </span>
-                                                                    {proc.isSellingPoint && (
-                                                                        <span className="text-[10px] font-extrabold text-gold-500 ml-1"> - USP</span>
-                                                                    )}
-                                                                </div>
-
-                                                                <div className="flex gap-2 h-11">
-                                                                    {/* Pass Rate block */}
-                                                                    <div className="flex-1 bg-[#379E45] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
-                                                                        <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">PASS RATE</span>
-                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.passRate)}</span>
-                                                                    </div>
-
-                                                                    {/* Defect Rate block */}
-                                                                    <div className="flex-1 bg-[#F14336] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
-                                                                        <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">DEFECT RATE</span>
-                                                                        <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.defectRate)}</span>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                    </div>
-                                );
-                            })}
-
-                            {/* Render General / Non-USP Processes if any exist */}
-                            {(() => {
-                                const unassignedAreas = areas.map(area => ({
+                    /* Container that handles the USP columns side-by-side if multiple */
+                    <div className={`grid w-full grid-cols-1 items-start gap-4 ${uspGroups.filter(u => u.name !== '-').length > 1 ? 'xl:grid-cols-2' : ''}`}>
+                        {uspGroups.filter(u => u.name !== '-').map((usp: any, idx: number) => {
+                            // Filter Areas to only include processes belonging to THIS USP
+                            const filteredAreas = areas.map(area => {
+                                return {
                                     ...area,
-                                    processes: area.processes.filter((p: any) => !p.uspName || p.uspName === '-')
-                                })).filter(area => area.processes.length > 0);
+                                    processes: area.processes.filter((p: any) => p.uspName === usp.name)
+                                };
+                            }).filter(area => area.processes.length > 0);
 
-                                if (unassignedAreas.length === 0) return null;
+                            // Calculate Mathematical Average (processes without input in the date range are excluded)
+                            let totalProcs = 0;
+                            let totalPassRate = 0;
+                            let totalDefectRate = 0;
+                            filteredAreas.forEach(area => {
+                                area.processes.forEach((p: any) => {
+                                    if (p.hasData === false) return;
+                                    totalProcs++;
+                                    totalPassRate += p.passRate;
+                                    totalDefectRate += p.defectRate;
+                                });
+                            });
 
-                                return (
-                                    <div className="flex flex-col gap-4 w-full col-span-full mt-4">
-                                        <div className="flex flex-col w-full bg-white rounded shadow-sm border border-gray-200 overflow-hidden">
-                                            <div className="bg-[#9CA3AF] text-white text-center py-1.5">
-                                                <h2 className="font-extrabold text-sm uppercase tracking-widest">PROSES UMUM (TANPA USP)</h2>
-                                            </div>
-                                            <div className="p-3 flex flex-wrap justify-center gap-3 bg-[#FDFDFD]">
-                                                {unassignedAreas.map((area: any, aidx: number) => (
-                                                    <div key={aidx} className="w-full">
-                                                        <div className="text-gray-500 font-bold text-xs uppercase mb-2 border-b pb-1">{area.areaName}</div>
-                                                        <div className="flex flex-col gap-3">
-                                                            {area.processes.map((proc: any, pidx: number) => (
-                                                                <div key={pidx} className="bg-white border border-gray-300 rounded-md p-2 flex flex-col w-full shadow-sm">
-                                                                    <div className="text-center mb-1.5 px-1">
-                                                                        <span className="text-[10px] font-extrabold text-black uppercase tracking-wide">
-                                                                            {proc.processName}
-                                                                        </span>
-                                                                    </div>
-                                                                    <div className="flex gap-2 h-11">
-                                                                        <div className="flex-1 bg-[#379E45] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
-                                                                            <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">PASS RATE</span>
-                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.passRate)}</span>
-                                                                        </div>
-                                                                        <div className="flex-1 bg-[#F14336] rounded flex flex-col items-start justify-center px-2 relative shadow-inner overflow-hidden">
-                                                                            <span className="text-[8px] font-extrabold text-white absolute top-1 left-1.5 tracking-wider">DEFECT RATE</span>
-                                                                            <span className="text-white text-xl font-medium mx-auto mt-2 tracking-tight">{formatRate(proc.defectRate)}</span>
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
+                            const avgPassRate = totalProcs > 0 ? totalPassRate / totalProcs : usp.passRate;
+                            const avgDefectRate = totalProcs > 0 ? totalDefectRate / totalProcs : usp.defectRate;
+
+                            return (
+                                <div key={idx} className="flex w-full flex-col gap-4">
+                                    {/* USP summary */}
+                                    <div className="w-full overflow-hidden rounded-lg border border-gray-200">
+                                        <h2 className="border-b-4 border-gold-500 bg-navy-700 py-2 text-center text-sm font-bold uppercase tracking-wide text-white">{usp.name}</h2>
+                                        <div className="flex gap-3 p-3">
+                                            <StatTile label={`Pass Rate ${usp.name}`} value={formatRate(avgPassRate)} tone="pass" className="flex-1" />
+                                            <StatTile label={`Defect Rate ${usp.name}`} value={formatRate(avgDefectRate)} tone="defect" className="flex-1" />
                                         </div>
                                     </div>
-                                );
-                            })()}
-                        </div>
+
+                                    {/* Area Blocks for this specific USP */}
+                                    {filteredAreas.map((area: any, aidx: number) =>
+                                        areaCard(area.areaName, aidx, area.processes.map((proc: any, pidx: number) => processCard(proc, pidx, true)))
+                                    )}
+                                </div>
+                            );
+                        })}
+
+                        {unassignedAreas.length > 0 && (
+                            <div className="col-span-full flex w-full flex-col">
+                                {areaCard('Proses Umum (Tanpa USP)', 'general', unassignedAreas.map((area: any, aidx: number) => (
+                                    <div key={aidx} className="w-full">
+                                        <div className="mb-2 border-b border-gray-200 pb-1 text-xs font-bold uppercase text-gray-500">{area.areaName}</div>
+                                        <div className="flex flex-col gap-3">
+                                            {area.processes.map((proc: any, pidx: number) => processCard(proc, pidx, false))}
+                                        </div>
+                                    </div>
+                                )))}
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
-
-            {/* Float Back Button */}
-            <div className="absolute bottom-6 right-6 z-50">
-                <button
-                    onClick={() => router.back()}
-                    className="bg-navy-600 hover:bg-navy-600 outline-none text-white font-semibold flex items-center justify-center text-lg py-1.5 px-8 shadow-[0_4px_10px_rgba(14,41,71,0.4)] transition-all active:scale-95 rounded-sm"
-                >
-                    Back
-                </button>
-            </div>
-
         </div>
     );
 }
