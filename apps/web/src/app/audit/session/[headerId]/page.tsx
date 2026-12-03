@@ -61,6 +61,15 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
 
     // Accordion state
     const [expandedArea, setExpandedArea] = useState<string | null>(null);
+    // The first area opens by itself once; after that an area the inspector closes stays closed
+    const firstAreaOpened = useRef(false);
+    // Processes folded to their title card (key: areaId:processId); all start open
+    const [collapsedProcesses, setCollapsedProcesses] = useState<Set<string>>(new Set());
+    const toggleProcess = (key: string) => setCollapsedProcesses(prev => {
+        const next = new Set(prev);
+        if (next.has(key)) next.delete(key); else next.add(key);
+        return next;
+    });
 
     // Edit mode tracking
     const [isEditMode, setIsEditMode] = useState(false);
@@ -301,11 +310,12 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
     }, [tree, factoryLine, headerData?.rqcAreas]);
 
     useEffect(() => {
-        if (visibleAreas.length > 0) {
-            const isCurrentlyExpanded = visibleAreas.some(a => String(a.setupAreaId) === String(expandedArea));
-            if (!isCurrentlyExpanded) {
-                setExpandedArea(visibleAreas[0].setupAreaId);
-            }
+        if (visibleAreas.length === 0) return;
+        // Re-opening whenever no area was open made the open area impossible to close
+        const openAreaGone = expandedArea !== null && !visibleAreas.some(a => String(a.setupAreaId) === String(expandedArea));
+        if (!firstAreaOpened.current || openAreaGone) {
+            firstAreaOpened.current = true;
+            setExpandedArea(visibleAreas[0].setupAreaId);
         }
     }, [visibleAreas, expandedArea]);
 
@@ -447,6 +457,9 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                                         const isCompleted = savedProcess !== null;
                                         // Only highlight error if user attempted next and no process has been completed yet
                                         const showError = attemptedNext && totalProgress.completed === 0 && !isCompleted;
+                                        const processKey = `${area.setupAreaId}:${proc.setupProcessId}`;
+                                        const isProcessOpen = !collapsedProcesses.has(processKey);
+                                        const defectCount = savedProcess?.rqcInspections?.length || 0;
 
                                         return (
                                             <div key={proc.setupProcessId} className="mb-8 relative">
@@ -454,10 +467,24 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                                                 <div className="absolute -left-6 top-5 w-4 h-px bg-gray-200"></div>
                                                 <div className={`absolute -left-6 top-3 w-2 h-2 rounded-full border-2 bg-white shadow-sm ${showError ? 'border-red-500' : 'border-gray-300'}`}></div>
 
-                                                <div className={`flex flex-col p-4 bg-white border rounded-xl shadow-sm mb-3 transition-colors ${showError ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}>
+                                                {/* Clicking the card folds the process to this card, or opens it again */}
+                                                <div
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    aria-expanded={isProcessOpen}
+                                                    onClick={() => toggleProcess(processKey)}
+                                                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleProcess(processKey); } }}
+                                                    className={`flex flex-col p-4 bg-white border rounded-xl shadow-sm mb-3 cursor-pointer select-none transition-colors hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 ${showError ? 'border-red-300 bg-red-50' : 'border-gray-200'}`}
+                                                >
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex-1">
+                                                            <svg className={`inline-block w-4 h-4 mr-1 -mt-0.5 text-gray-500 transition-transform ${isProcessOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
                                                             <span className="font-semibold text-gray-800 text-sm mr-2">{proc.masterProcess.process}</span>
+                                                            {!isProcessOpen && defectCount > 0 && (
+                                                                <span className="inline-flex items-center px-2 py-0.5 mr-2 rounded text-[9px] font-bold uppercase tracking-widest bg-red-50 text-red-700 border border-red-200">
+                                                                    {defectCount} defect
+                                                                </span>
+                                                            )}
                                                             {!isCompleted && (
                                                                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-widest ${showError ? 'bg-red-500 text-white' : 'bg-orange-100 text-orange-700'}`}>
                                                                     Belum Diisi
@@ -503,7 +530,7 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                                                 </div>
 
                                                 {/* Listed Defects */}
-                                                {savedProcess?.rqcInspections?.map((insp: any) => {
+                                                {isProcessOpen && savedProcess?.rqcInspections?.map((insp: any) => {
                                                     // Reverse map Defect ID to Name
                                                     const defectDef = proc.setupDefects?.find((sd: any) => String(sd.defectId) === String(insp.defectId));
                                                     const defectName = defectDef?.masterDefect?.defect || `Defect #${insp.defectId}`;
@@ -572,7 +599,7 @@ export default function AuditSessionPage(props: { params: Promise<{ headerId: st
                                                 })}
 
                                                 {/* Add Defect & No Defect Buttons */}
-                                                {!viewOnly && (
+                                                {isProcessOpen && !viewOnly && (
                                                     <div className="flex gap-3 w-full mt-2">
                                                         <button
                                                             onClick={() => handleOpenDefectModal(area, proc)}
