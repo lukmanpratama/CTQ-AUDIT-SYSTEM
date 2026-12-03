@@ -1122,7 +1122,7 @@ export class RqcService {
         return this.serializeBigInt(mapped);
     }
 
-    async getTrends(filters?: { modelId?: string, areaId?: string, areaName?: string, startDate?: string, endDate?: string, factoryId?: string, cell?: string, checkingTime?: string, processName?: string }) {
+    async getTrends(filters?: { modelId?: string, areaId?: string, areaName?: string, startDate?: string, endDate?: string, factoryId?: string, cell?: string, checkingTime?: string, processName?: string, defectName?: string }) {
         let headerConditions: any = {};
         let applyingHeaderConditions = false;
 
@@ -1187,7 +1187,11 @@ export class RqcService {
             where: processConditions,
             include: {
                 rqcArea: { include: { rqcHeader: true } },
-                rqcInspections: { select: { qtyDefect: true } }
+                // RQC Inline: a defect clicked on Detail Defect counts only that defect; checking stays the whole process
+                rqcInspections: {
+                    where: filters?.defectName ? { masterDefect: { defect: filters.defectName } } : undefined,
+                    select: { qtyDefect: true }
+                }
             }
         });
 
@@ -1433,7 +1437,7 @@ export class RqcService {
                 setupProcessId: string;
                 totalDefect: number;
                 totalChecking: number;
-                defectMap: Map<string, { defectName: string; qtyDefect: number }>;
+                defectMap: Map<string, { defectName: string; qtyDefect: number; qtyMorning: number; qtyAfternoon: number }>;
                 qtyCheckingMorning: number;
                 qtyCheckingAfternoon: number;
                 qtyDefectMorning: number;
@@ -1509,9 +1513,12 @@ export class RqcService {
                 }
 
                 if (!procEntry.defectMap.has(defectName)) {
-                    procEntry.defectMap.set(defectName, { defectName, qtyDefect: 0 });
+                    procEntry.defectMap.set(defectName, { defectName, qtyDefect: 0, qtyMorning: 0, qtyAfternoon: 0 });
                 }
-                procEntry.defectMap.get(defectName)!.qtyDefect += qtyDefect;
+                const defectEntry = procEntry.defectMap.get(defectName)!;
+                defectEntry.qtyDefect += qtyDefect;
+                if (isMorning) defectEntry.qtyMorning += qtyDefect;
+                else defectEntry.qtyAfternoon += qtyDefect;
             }
         }
 
@@ -1719,7 +1726,8 @@ export class RqcService {
         });
     }
 
-    async getImmediateActionData(filters?: { modelId?: string, startDate?: string, endDate?: string, factoryId?: string, cell?: string, areaName?: string }) {
+    async getImmediateActionData(filters?: { modelId?: string, startDate?: string, endDate?: string, factoryId?: string, cell?: string, areaName?: string,
+        status?: string, checkingTime?: string, processName?: string, defectName?: string }) {
         let headerConditions: any = {};
         if (filters?.modelId) headerConditions.setupModelId = BigInt(filters.modelId);
         if (filters?.startDate && filters?.endDate) {
@@ -1731,6 +1739,7 @@ export class RqcService {
         }
         if (filters?.factoryId) headerConditions.factoryId = BigInt(filters.factoryId);
         if (filters?.cell) headerConditions.cell = filters.cell;
+        if (filters?.checkingTime) headerConditions.checkingTime = filters.checkingTime;
 
         const processConditions: any = {
             rqcArea: { rqcHeader: headerConditions }
@@ -1740,10 +1749,18 @@ export class RqcService {
             processConditions.rqcArea.setupArea = { masterArea: { area: filters.areaName } };
         }
 
+        if (filters?.processName) {
+            processConditions.setupProcess = { masterProcess: { process: filters.processName } };
+        }
+
+        // Immediate Action unless asked otherwise; 'ALL' is every finding (the defect photos)
+        const status = filters?.status || 'IMMEDIATE_ACTION';
+
         const immediateInspections = await this.prisma.rqcInspection.findMany({
             where: {
                 rqcProcess: processConditions,
-                status: 'IMMEDIATE_ACTION'
+                ...(status === 'ALL' ? { qtyDefect: { gt: 0 } } : { status: status === 'CAP' ? 'CAP' : 'IMMEDIATE_ACTION' }),
+                ...(filters?.defectName ? { masterDefect: { defect: filters.defectName } } : {})
             },
             include: {
                 masterDefect: true,
@@ -1780,6 +1797,10 @@ export class RqcService {
                 qtyDefect: insp.qtyDefect || 0,
                 actionPlan: insp.actionPlan || '-',
                 photoAfterActionPlan: insp.photoAfterActionPlan || null,
+                areaName: proc?.setupArea?.masterArea?.area || '-',
+                rootCause: insp.rootCause || '-',
+                corrective: insp.corrective || '-',
+                durasiStopline: insp.durasiStopline ?? null,
             };
         });
 

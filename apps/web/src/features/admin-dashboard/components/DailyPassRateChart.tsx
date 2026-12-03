@@ -42,6 +42,8 @@ export function DailyPassRateChart({ data, loading, onDateClick, activeFilter, o
     const finalData = chartData;
     // With many days the pass rate values alternate height so they don't run into each other
     const staggerValues = chartData.length > 15;
+    // Beyond that they cannot fit at all: only the picked day (or week) keeps its value, the rest are in the tooltip
+    const pickedValuesOnly = chartData.length > 32;
 
     // Right axis keeps the daily limit in view, and grows when a day goes past it
     const defectAxis = zeroBasedScale(
@@ -97,6 +99,7 @@ export function DailyPassRateChart({ data, loading, onDateClick, activeFilter, o
         if (!displayValue) return null;
         const dataItem = finalData[index];
         const faded = dataItem ? isFaded(dataItem.date) : false;
+        if (pickedValuesOnly && (!activeFilter || faded)) return null;
         return (
             <text x={x} y={y + dy + dyValue} fill={color} textAnchor="middle" fontSize={CHART_FONT} fontWeight="bold" fillOpacity={faded ? 0.2 : 1}>
                 {displayValue}

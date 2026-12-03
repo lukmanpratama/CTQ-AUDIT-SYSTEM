@@ -29,6 +29,11 @@ const CHART_ANIMATION_MS = 350;
 const toLocalIsoDate = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+// Area tab that shows every area of the cell together
+const ALL_AREAS = 'Semua';
+
+type FindingsView = 'IMMEDIATE_ACTION' | 'CAP' | 'PHOTO';
+
 export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     const router = useRouter();
     const modelId = searchParams?.modelId;
@@ -101,6 +106,8 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     const [activeAreaFilter, setActiveAreaFilter] = useState<string | null>(null);
     // Process clicked on Percentage Defect Treatment: the other bars dim and the rest of the page follows it
     const [activeProcess, setActiveProcess] = useState<string | null>(null);
+    // Defect clicked on Detail Defect: the page counts only that defect
+    const [activeDefect, setActiveDefect] = useState<string | null>(null);
 
     const [globalStartDate, setGlobalStartDate] = useState<string>('');
     const [globalEndDate, setGlobalEndDate] = useState<string>('');
@@ -114,12 +121,12 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     const [processDefectCell, setProcessDefectCell] = useState<string>('');
     const [loadingData, setLoadingData] = useState(false);
 
-    // ---- Immediate Action Modal State ----
-    const [isImmediateActionModalOpen, setIsImmediateActionModalOpen] = useState(false);
-    const [immediateActionData, setImmediateActionData] = useState<any[]>([]);
-    const [immediateActionStartDate, setImmediateActionStartDate] = useState('');
-    const [immediateActionEndDate, setImmediateActionEndDate] = useState('');
-    const [loadingImmediateAction, setLoadingImmediateAction] = useState(false);
+    // ---- Findings dialog: Immediate Action, CAP, or the photos of a clicked defect ----
+    const [findingsView, setFindingsView] = useState<FindingsView | null>(null);
+    const [findings, setFindings] = useState<any[]>([]);
+    const [findingsStartDate, setFindingsStartDate] = useState('');
+    const [findingsEndDate, setFindingsEndDate] = useState('');
+    const [loadingFindings, setLoadingFindings] = useState(false);
 
     const currentCell = activeTab === 'TREATMENT' ? activeTreatmentSubTab : activeTab;
 
@@ -128,6 +135,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
         setActiveDateFilter(null);
         setActiveAreaFilter(null);
         setActiveProcess(null);
+        setActiveDefect(null);
     }, [currentCell]);
 
     // Areas this cell is about: treatment cells -> TREATMENT, a cell named like an area (INCOMING BOTTOM) -> that area.
@@ -141,16 +149,17 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             ? rawAreas.filter((a: any) => (a.areaName || '').toUpperCase() === cellUpper)
             : rawAreas;
     const availableAreas: string[] = allAreas.map((a: any) => a.areaName);
-    // The selected area, or the first one (shown as selected) when nothing was clicked yet
-    const effectiveArea: string | null = activeAreaFilter && availableAreas.includes(activeAreaFilter)
-        ? activeAreaFilter
-        : (availableAreas[0] ?? null);
+    // The selected area; null = Semua (every area of the cell). A cell with one area is just that area
+    const effectiveArea: string | null = availableAreas.length === 1
+        ? availableAreas[0]
+        : activeAreaFilter && availableAreas.includes(activeAreaFilter) ? activeAreaFilter : null;
     const dataReady = processDefectCell === currentCell;
 
-    // A process belongs to one area, so switching area clears it
+    // A process belongs to one area, so switching area clears it and the clicked defect
     useEffect(() => {
         setActiveProcess(null);
-    }, [effectiveArea]);
+        setActiveDefect(null);
+    }, [activeAreaFilter]);
 
     // 1. Fetch Process Defects (Independent of Area Filter so navigation persists)
     // Reload when someone adds / changes data, keeping the current view on screen
@@ -174,12 +183,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                     if (globalEndDate) dateParam += `&endDate=${globalEndDate}`;
                 }
 
-                let timeParam = '';
-                if (checkingTimeFilter && checkingTimeFilter !== 'CHECKING TIME') {
-                    timeParam = `&checkingTime=${checkingTimeFilter}`;
-                }
-
-                const resProcess = await apiClient.get<any>(`/rqc/process-defects?modelId=${modelId}&cell=${encodeURIComponent(currentCell)}${dateParam}${timeParam}`);
+                const resProcess = await apiClient.get<any>(`/rqc/process-defects?modelId=${modelId}&cell=${encodeURIComponent(currentCell)}${dateParam}`);
                 setProcessDefectData(resProcess);
                 setProcessDefectCell(currentCell);
             } catch (err) {
@@ -189,30 +193,47 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             }
         };
         fetchProcessDefects();
-    }, [modelId, currentCell, activeDateFilter, globalStartDate, globalEndDate, checkingTimeFilter, refreshKey]);
+    }, [modelId, currentCell, activeDateFilter, globalStartDate, globalEndDate, refreshKey]);
 
-    // --- Fetch Immediate Actions ---
+    // --- Fetch the rows of the open dialog, following everything clicked on the page ---
     useEffect(() => {
-        if (!isImmediateActionModalOpen || !modelId || !currentCell) return;
+        if (!findingsView || !modelId || !currentCell) return;
+        let current = true;
 
-        const fetchImmediateActions = async () => {
-            setLoadingImmediateAction(true);
+        const fetchFindings = async () => {
+            setLoadingFindings(true);
             try {
-                let params = `?modelId=${modelId}&cell=${currentCell}`;
-                if (effectiveArea) params += `&areaName=${encodeURIComponent(effectiveArea)}`;
-                if (immediateActionStartDate) params += `&startDate=${immediateActionStartDate}`;
-                if (immediateActionEndDate) params += `&endDate=${immediateActionEndDate}`;
+                const params = new URLSearchParams({ modelId: String(modelId), cell: currentCell, status: findingsView === 'PHOTO' ? 'ALL' : findingsView });
+                if (effectiveArea) params.set('areaName', effectiveArea);
+                if (activeProcess) params.set('processName', activeProcess);
+                if (activeDefect) params.set('defectName', activeDefect);
+                if (checkingTimeFilter !== 'CHECKING TIME') params.set('checkingTime', checkingTimeFilter);
+                if (findingsStartDate) params.set('startDate', findingsStartDate);
+                if (findingsEndDate) params.set('endDate', findingsEndDate);
 
-                const res = await apiClient.get<any[]>(`/rqc/immediate-actions${params}`);
-                setImmediateActionData(res || []);
+                const res = await apiClient.get<any[]>(`/rqc/immediate-actions?${params.toString()}`);
+                if (current) setFindings(res || []);
             } catch (err) {
-                console.error("Failed to fetch immediate actions:", err);
+                console.error("Failed to fetch findings:", err);
+                if (current) setFindings([]);
             } finally {
-                setLoadingImmediateAction(false);
+                if (current) setLoadingFindings(false);
             }
         };
-        fetchImmediateActions();
-    }, [isImmediateActionModalOpen, modelId, currentCell, effectiveArea, immediateActionStartDate, immediateActionEndDate]);
+        fetchFindings();
+        return () => { current = false; };
+    }, [findingsView, modelId, currentCell, effectiveArea, activeProcess, activeDefect, checkingTimeFilter, findingsStartDate, findingsEndDate]);
+
+    // The dialog starts on the dates the page is showing; they can be changed inside it
+    const openFindings = (view: FindingsView) => {
+        const clicked = activeDateFilter ? new Date(activeDateFilter) : null;
+        const day = clicked && !isNaN(clicked.getTime()) ? toLocalIsoDate(clicked) : '';
+        setFindingsStartDate(day || globalStartDate);
+        setFindingsEndDate(day || globalEndDate);
+        setFindings([]);
+        setLoadingFindings(true);
+        setFindingsView(view);
+    };
 
     // 2a. Pass rate trend: global date range only. A clicked date dims the other days (like Home) instead of removing them
     useEffect(() => {
@@ -229,7 +250,8 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 }
                 const areaParam = effectiveArea ? `&areaName=${encodeURIComponent(effectiveArea)}` : '';
                 const processParam = activeProcess ? `&processName=${encodeURIComponent(activeProcess)}` : '';
-                const resTrends = await apiClient.get<any>(`/rqc/trends?modelId=${modelId}&cell=${encodeURIComponent(currentCell)}${dateParam}${timeParam}${areaParam}${processParam}`);
+                const defectParam = activeDefect ? `&defectName=${encodeURIComponent(activeDefect)}` : '';
+                const resTrends = await apiClient.get<any>(`/rqc/trends?modelId=${modelId}&cell=${encodeURIComponent(currentCell)}${dateParam}${timeParam}${areaParam}${processParam}${defectParam}`);
                 setTrendsData(resTrends?.dailyTrend || []);
             } catch (err) {
                 setTrendsData(current => current ?? []);
@@ -237,7 +259,7 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             }
         };
         fetchTrends();
-    }, [modelId, currentCell, dataReady, globalStartDate, globalEndDate, checkingTimeFilter, effectiveArea, activeProcess]);
+    }, [modelId, currentCell, dataReady, globalStartDate, globalEndDate, checkingTimeFilter, effectiveArea, activeProcess, activeDefect]);
 
     // 2b. Fetch KPIs (follow the clicked date and the Area Filter)
     useEffect(() => {
@@ -302,88 +324,62 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
         ? allAreas.filter((a: any) => a.areaName === effectiveArea)
         : allAreas;
 
-    let detailDefectMap = new Map<string, number>();
-    let pctTreatmentData: any[] = [];
-    let totRqcCheckingMorning = 0;
-    let totRqcCheckingAfternoon = 0;
-    let totRqcDefectMorning = 0;
-    let totRqcDefectAfternoon = 0;
-
-    let globalAreaChecking = 0;
-
-    // First Pass: Calculate total area checking to act as the exact mathematical denominator for Percentage Defect Treatment
-    areas.forEach((area: any) => {
-        area.processes.forEach((proc: any) => {
-            globalAreaChecking += (proc.qtyCheckingMorning || 0) + (proc.qtyCheckingAfternoon || 0);
-        });
-    });
-
-    // Processes the rest of the page counts: all of them, or only the one clicked on Percentage Defect Treatment
+    // The clicked checking time and defect narrow what is counted; a process click narrows which processes
+    const useMorning = checkingTimeFilter !== 'Afternoon';
+    const useAfternoon = checkingTimeFilter !== 'Morning';
     const isFocused = (proc: any) => !activeProcess || proc.processName === activeProcess;
-    let focusChecking = 0;
-    let focusDefect = 0;
-    areas.forEach((area: any) => {
-        area.processes.filter(isFocused).forEach((proc: any) => {
-            focusChecking += (proc.qtyCheckingMorning || 0) + (proc.qtyCheckingAfternoon || 0);
-            focusDefect += (proc.qtyDefectMorning || 0) + (proc.qtyDefectAfternoon || 0);
-        });
-    });
+    const checkingOf = (proc: any) => (useMorning ? proc.qtyCheckingMorning || 0 : 0) + (useAfternoon ? proc.qtyCheckingAfternoon || 0 : 0);
+    const defectIn = (proc: any, time: 'Morning' | 'Afternoon'): number => activeDefect
+        ? proc.defects.filter((d: any) => d.defectName === activeDefect).reduce((sum: number, d: any) => sum + (d[`qty${time}`] || 0), 0)
+        : proc[`qtyDefect${time}`] || 0;
+    const defectOf = (proc: any) => (useMorning ? defectIn(proc, 'Morning') : 0) + (useAfternoon ? defectIn(proc, 'Afternoon') : 0);
+
+    const processes: any[] = areas.flatMap((area: any) => area.processes);
+    // Percentage Defect uses the checking of the whole area as denominator (1 defect / 400 checking = 0,25%)
+    const globalAreaChecking = processes.reduce((sum, proc) => sum + checkingOf(proc), 0);
+    const focused = processes.filter(isFocused);
+    const focusChecking = focused.reduce((sum, proc) => sum + checkingOf(proc), 0);
+    const focusDefect = focused.reduce((sum, proc) => sum + defectOf(proc), 0);
 
     // Enforce 100% Pass Rate if 0 checks/0 defects, otherwise mathematically absolute ratio
     const manualRqcPassRate = focusChecking > 0
         ? ((focusChecking - focusDefect) / focusChecking) * 100
         : 100;
 
-    // Consistency audit doughnut assignment
+    // Total pass rate doughnut
     const rqcPassRate = roundRate(manualRqcPassRate);
     // The doughnut's remainder, so both parts add up to 100
     const rqcDefectRate = roundRate(100 - rqcPassRate);
-    const consistencyData = [
+    const passRateParts = [
         { value: rqcPassRate },
         { value: rqcDefectRate > 0 ? rqcDefectRate : 0 }
     ];
 
-    areas.forEach((area: any) => {
-        area.processes.forEach((proc: any) => {
-            // Collect process level defect percentage using Global Area Checking as Denominator
-            const mDef = proc.qtyDefectMorning || 0;
-            const aDef = proc.qtyDefectAfternoon || 0;
-            const processTotalDefect = mDef + aDef;
+    // Every process stays on Percentage Defect (dimmed when another one is clicked). With Semua, a process
+    // name found in two areas is one bar
+    const processDefects = new Map<string, number>();
+    processes.forEach(proc => processDefects.set(proc.processName, (processDefects.get(proc.processName) || 0) + defectOf(proc)));
+    let pctTreatmentData: any[] = Array.from(processDefects.entries())
+        .filter(([, qty]) => qty > 0 && globalAreaChecking > 0)
+        .map(([name, qty]) => ({ name, absoluteVal: (qty / globalAreaChecking) * 100 }));
 
-            // Recalculate based on user requirement: 1 defect / 400 total checking = 0.25%
-            let customDefectRate = 0;
-            if (globalAreaChecking > 0 && processTotalDefect > 0) {
-                customDefectRate = (processTotalDefect / globalAreaChecking) * 100;
-            }
+    // Detail Defect keeps every defect (dimmed when another one is clicked)
+    const detailDefectMap = new Map<string, number>();
+    focused.forEach(proc => proc.defects.forEach((d: any) => {
+        const qty = (useMorning ? d.qtyMorning || 0 : 0) + (useAfternoon ? d.qtyAfternoon || 0 : 0);
+        if (qty > 0) detailDefectMap.set(d.defectName, (detailDefectMap.get(d.defectName) || 0) + qty);
+    }));
 
-            if (customDefectRate > 0) {
-                pctTreatmentData.push({
-                    name: proc.processName,
-                    val: -customDefectRate,
-                    absoluteVal: customDefectRate
-                });
-            }
-
-            // Every process stays on Percentage Defect Treatment (dimmed when another one is clicked);
-            // the other charts only count the clicked process
-            if (!isFocused(proc)) return;
-
-            // Collect exact defect quantities
-            proc.defects.forEach((d: any) => {
-                const current = detailDefectMap.get(d.defectName) || 0;
-                detailDefectMap.set(d.defectName, current + d.qtyDefect);
-            });
-
-            totRqcCheckingMorning += proc.qtyCheckingMorning || 0;
-            totRqcCheckingAfternoon += proc.qtyCheckingAfternoon || 0;
-            totRqcDefectMorning += proc.qtyDefectMorning || 0;
-            totRqcDefectAfternoon += proc.qtyDefectAfternoon || 0;
-        });
-    });
+    // The two Qty cards always show their own time, so one can be compared with the other and clicked
+    const qtyOfTime = (time: 'Morning' | 'Afternoon') => [{
+        name: time.toUpperCase(),
+        checking: focused.reduce((sum, proc) => sum + (proc[`qtyChecking${time}`] || 0), 0),
+        defect: focused.reduce((sum, proc) => sum + defectIn(proc, time), 0),
+    }];
 
     // Add empty cases if empty
     if (pctTreatmentData.length === 0) {
-        pctTreatmentData = [{ name: 'NO DEFECT', val: 0, absoluteVal: 0 }];
+        pctTreatmentData = [{ name: 'NO DEFECT', absoluteVal: 0 }];
     } else {
         pctTreatmentData.sort((a, b) => b.absoluteVal - a.absoluteVal);
     }
@@ -394,8 +390,8 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
         detailDefectData = [{ name: 'NO DEFECT', value: 0 }];
     }
 
-    const morningData = [{ name: 'MORNING', checking: totRqcCheckingMorning, defect: totRqcDefectMorning }];
-    const afternoonData = [{ name: 'AFTERNOON', checking: totRqcCheckingAfternoon, defect: totRqcDefectAfternoon }];
+    const morningData = qtyOfTime('Morning');
+    const afternoonData = qtyOfTime('Afternoon');
 
     // Axes follow the data
     const pctAxis = scaleWithLimits(pctTreatmentData.map(d => d.absoluteVal), [WEEKLY_DEFECT_LIMIT, DAILY_DEFECT_LIMIT]);
@@ -414,6 +410,21 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
         setActiveProcess(prev => (prev === name ? null : name)); // same process again = clear
     };
 
+    // Clicking a defect filters the page to it and opens its photos; clicking it again clears the filter
+    const handleDefectClick = (entry: any) => {
+        const name = entry?.name ?? entry?.payload?.name;
+        if (!name || name === 'NO DEFECT') return;
+        if (activeDefect === name) {
+            setActiveDefect(null);
+            return;
+        }
+        setActiveDefect(name);
+        openFindings('PHOTO');
+    };
+
+    const toggleCheckingTime = (time: 'Morning' | 'Afternoon') =>
+        setCheckingTimeFilter(prev => (prev === time ? 'CHECKING TIME' : time));
+
     const cellTabs = [
         ...(treatmentCells.length > 0 ? [{ value: 'TREATMENT', label: 'Treatment' }] : []),
         ...regularCells.map(cell => ({ value: cell, label: cell })),
@@ -427,7 +438,11 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
     // Second row: the treatment cells under TREATMENT, otherwise the areas of the cell
     const areaTabs = activeTab === 'TREATMENT'
         ? { items: treatmentCells, value: activeTreatmentSubTab, onChange: setActiveTreatmentSubTab }
-        : { items: availableAreas, value: effectiveArea, onChange: setActiveAreaFilter };
+        : {
+            items: availableAreas.length > 1 ? [ALL_AREAS, ...availableAreas] : availableAreas,
+            value: effectiveArea ?? ALL_AREAS,
+            onChange: (name: string) => setActiveAreaFilter(name === ALL_AREAS ? null : name),
+        };
 
     const photoUrl = (photo: string) => (photo.startsWith('http') ? photo : `/api/files/${photo}`);
     const photoLink = (photo: string | null | undefined, alt: string) => photo ? (
@@ -436,26 +451,51 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
         </a>
     ) : <span className="text-xs text-gray-400">-</span>;
 
-    // Qty Check and Qty Defect of one checking time, side by side
-    const qtyPanel = (title: string, data: any[]) => (
-        <Panel title={title} className="flex-1">
-            <div className="mx-auto min-h-0 w-full max-w-[120px] flex-1">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} margin={{ left: 0, right: 0, bottom: 0, top: 20 }} barGap={0} barSize={44}>
-                        <Tooltip cursor={{ fill: 'transparent' }} contentStyle={TOOLTIP_STYLE} />
-                        <XAxis dataKey="name" tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={{ stroke: COLOR.axis }} tickLine={false} />
-                        <YAxis hide />
-                        <Bar animationDuration={CHART_ANIMATION_MS} dataKey="checking" fill={COLOR.navy}>
-                            <LabelList dataKey="checking" position="top" fill="#FFFFFF" fontSize={CHART_FONT} fontWeight="bold" dy={22} formatter={(v: any) => v > 0 ? v : ''} />
-                        </Bar>
-                        <Bar animationDuration={CHART_ANIMATION_MS} dataKey="defect" fill={COLOR.defect}>
-                            <LabelList dataKey="defect" position="top" fill={COLOR.defect} fontSize={CHART_FONT} fontWeight="bold" dy={-5} formatter={(v: any) => v > 0 ? v : ''} />
-                        </Bar>
-                    </BarChart>
-                </ResponsiveContainer>
+    // Qty Check and Qty Defect of one checking time, side by side. A click filters the page to that time
+    const qtyPanel = (title: string, time: 'Morning' | 'Afternoon', data: any[]) => {
+        const picked = checkingTimeFilter === time;
+        const faded = checkingTimeFilter !== 'CHECKING TIME' && !picked;
+        return (
+            <div
+                role="button"
+                tabIndex={0}
+                aria-pressed={picked}
+                aria-label={`Filter ${time}`}
+                title={picked ? 'Klik untuk menghapus filter' : `Klik untuk filter ${time}`}
+                onClick={() => toggleCheckingTime(time)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleCheckingTime(time); } }}
+                className={`flex min-w-0 flex-1 cursor-pointer rounded-lg transition-opacity ${picked ? 'ring-2 ring-gold-500' : 'hover:ring-1 hover:ring-gold-500'} ${faded ? 'opacity-40' : ''}`}
+            >
+                <Panel title={title} className="flex-1">
+                    <div className="mx-auto min-h-0 w-full max-w-[120px] flex-1">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={data} margin={{ left: 0, right: 0, bottom: 0, top: 20 }} barGap={0} barSize={44} style={{ cursor: 'pointer' }}>
+                                <Tooltip cursor={{ fill: 'transparent' }} contentStyle={TOOLTIP_STYLE} />
+                                <XAxis dataKey="name" tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={{ stroke: COLOR.axis }} tickLine={false} />
+                                <YAxis hide />
+                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="checking" fill={COLOR.navy}>
+                                    <LabelList dataKey="checking" position="top" fill="#FFFFFF" fontSize={CHART_FONT} fontWeight="bold" dy={22} formatter={(v: any) => v > 0 ? v : ''} />
+                                </Bar>
+                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="defect" fill={COLOR.defect}>
+                                    <LabelList dataKey="defect" position="top" fill={COLOR.defect} fontSize={CHART_FONT} fontWeight="bold" dy={-5} formatter={(v: any) => v > 0 ? v : ''} />
+                                </Bar>
+                            </BarChart>
+                        </ResponsiveContainer>
+                    </div>
+                </Panel>
             </div>
-        </Panel>
-    );
+        );
+    };
+
+    const isCap = findingsView === 'CAP';
+    const findingsTitle = findingsView === 'PHOTO' ? `Foto Defect: ${activeDefect}` : isCap ? 'CAP' : 'Immediate Action';
+    const findingsSubtitle = [
+        `Cell: ${currentCell}`,
+        `Area: ${effectiveArea || 'Semua'}`,
+        activeProcess && `Process: ${activeProcess}`,
+        activeDefect && findingsView !== 'PHOTO' && `Defect: ${activeDefect}`,
+        checkingTimeFilter !== 'CHECKING TIME' && checkingTimeFilter,
+    ].filter(Boolean).join(' · ');
 
     return (
         <div className="flex min-h-[calc(100vh-2rem)] w-full flex-col bg-white font-sans text-gray-900" style={{ minWidth: '1200px' }}>
@@ -492,16 +532,16 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
 
             {/* Charts stay on screen while new data loads (dimmed), so switching menus doesn't flash */}
             <div className={`flex flex-col gap-4 transition-opacity duration-300 ${loadingData || !dataReady ? 'opacity-60' : 'opacity-100'}`}>
-            {/* Consistency Audit & Line Chart Row */}
+            {/* Total Pass Rate & Line Chart Row */}
             <div className="flex h-[280px] gap-4">
-                {/* Consistency Audit Donut */}
-                <Panel title="Consistency Audit" className="w-[300px] shrink-0">
+                {/* Total Pass Rate Donut */}
+                <Panel title="Total Pass Rate" className="w-[300px] shrink-0">
                     <div className="relative min-h-0 flex-1">
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
                                     animationDuration={CHART_ANIMATION_MS}
-                                    data={consistencyData}
+                                    data={passRateParts}
                                     cx="50%"
                                     cy="50%"
                                     innerRadius="75%"
@@ -537,19 +577,24 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             {/* Defect rate of the current selection, and its Immediate Actions */}
             <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white p-3">
                 <div className="flex min-w-0 flex-wrap items-baseline gap-x-4">
-                    <span className="text-sm font-bold uppercase tracking-wide text-navy-700">{currentCell}{effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''} Defect Rate {activeDateFilter ? `(${formatDate(activeDateFilter)})` : ''}</span>
+                    <span className="text-sm font-bold uppercase tracking-wide text-navy-700">{currentCell}{effectiveArea ? ` - ${effectiveArea}` : ''}{activeProcess ? ` - ${activeProcess}` : ''}{activeDefect ? ` - ${activeDefect}` : ''}{checkingTimeFilter !== 'CHECKING TIME' ? ` - ${checkingTimeFilter}` : ''} Defect Rate {activeDateFilter ? `(${formatDate(activeDateFilter)})` : ''}</span>
                     <span className="text-3xl font-semibold tabular-nums text-danger">{formatRate(overallDefectRate)}</span>
                 </div>
-                <button type="button" onClick={() => setIsImmediateActionModalOpen(true)} className="admin-btn admin-btn-primary h-10 shrink-0 px-6 font-semibold uppercase">
-                    Immediate Action
-                </button>
+                <div className="flex shrink-0 gap-2">
+                    <button type="button" onClick={() => openFindings('IMMEDIATE_ACTION')} className="admin-btn admin-btn-primary h-10 px-6 font-semibold uppercase">
+                        Immediate Action
+                    </button>
+                    <button type="button" onClick={() => openFindings('CAP')} className="admin-btn admin-btn-primary h-10 px-6 font-semibold uppercase">
+                        CAP
+                    </button>
+                </div>
             </div>
 
             {/* Bottom Row - 4 Charts */}
             <div className="flex h-[360px] gap-4">
                 {/* 1. Percentage Defect Treatment */}
                 <Panel
-                    title={`Percentage Defect ${cellTreatment || effectiveArea || 'Treatment'}`}
+                    title={`Percentage Defect ${cellTreatment || effectiveArea || 'Semua Area'}`}
                     className="flex-[2]"
                     action={activeProcess && <FilterChip className="max-w-[220px]" onClear={() => setActiveProcess(null)}>{activeProcess}</FilterChip>}
                 >
@@ -597,14 +642,26 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 </Panel>
 
                 {/* 2. Detail Defect */}
-                <Panel title="Detail Defect" className="flex-[1.5]">
+                <Panel
+                    title="Detail Defect"
+                    className="flex-[1.5]"
+                    action={activeDefect && (
+                        <div className="flex min-w-0 items-center gap-2">
+                            <button type="button" onClick={() => openFindings('PHOTO')} className="admin-btn admin-btn-secondary h-7 px-2 text-xs font-semibold">Foto</button>
+                            <FilterChip className="max-w-[160px]" onClear={() => setActiveDefect(null)}>{activeDefect}</FilterChip>
+                        </div>
+                    )}
+                >
                     <div className="min-h-0 w-full flex-1">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={detailDefectData} layout="vertical" margin={{ left: 0, right: 36, top: 5 }}>
                                 <Tooltip cursor={{ fill: 'transparent' }} contentStyle={TOOLTIP_STYLE} />
                                 <XAxis type="number" domain={detailAxis.domain} ticks={detailAxis.ticks} axisLine={{ stroke: COLOR.axis }} tickLine={{ stroke: COLOR.axis }} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} />
-                                <YAxis type="category" dataKey="name" tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={{ stroke: COLOR.axis }} tickLine={false} width={110} />
-                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="value" fill={COLOR.defect} barSize={20}>
+                                <YAxis type="category" dataKey="name" tick={{ fontSize: CHART_FONT, fill: COLOR.label }} axisLine={{ stroke: COLOR.axis }} tickLine={false} width={125} />
+                                <Bar animationDuration={CHART_ANIMATION_MS} dataKey="value" fill={COLOR.defect} barSize={20} onClick={handleDefectClick} style={{ cursor: 'pointer' }}>
+                                    {detailDefectData.map(entry => (
+                                        <Cell key={`detail-${entry.name}`} fill={COLOR.defect} fillOpacity={activeDefect && entry.name !== activeDefect ? 0.2 : 1} />
+                                    ))}
                                     <LabelList dataKey="value" position="right" fill={COLOR.label} fontSize={CHART_FONT} fontWeight="bold" />
                                 </Bar>
                             </BarChart>
@@ -613,60 +670,97 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
                 </Panel>
 
                 {/* 3 and 4. Qty Checking by checking time */}
-                {qtyPanel('Qty Checking Morning', morningData)}
-                {qtyPanel('Qty Checking Afternoon', afternoonData)}
+                {qtyPanel('Qty Checking Morning', 'Morning', morningData)}
+                {qtyPanel('Qty Checking Afternoon', 'Afternoon', afternoonData)}
             </div>
 
             </div>
             </div>
 
-            {isImmediateActionModalOpen && (
+            {findingsView && (
                 <Modal
-                    title="Immediate Action"
-                    subtitle={`Cell: ${currentCell} · Area: ${effectiveArea || 'All'}`}
+                    title={findingsTitle}
+                    subtitle={findingsSubtitle}
                     size="xl"
                     fullHeight
-                    onClose={() => setIsImmediateActionModalOpen(false)}
+                    onClose={() => setFindingsView(null)}
                 >
                     <div className="flex h-full flex-col">
                         <div className="shrink-0 border-b border-gray-200 bg-gray-50 p-3">
-                            <DateRangeFilter start={immediateActionStartDate} end={immediateActionEndDate} onChange={(start, end) => { setImmediateActionStartDate(start); setImmediateActionEndDate(end); }} />
+                            <DateRangeFilter start={findingsStartDate} end={findingsEndDate} onChange={(start, end) => { setFindingsStartDate(start); setFindingsEndDate(end); }} />
                         </div>
 
-                        {loadingImmediateAction ? (
+                        {loadingFindings ? (
                             <EmptyState>Memuat data...</EmptyState>
-                        ) : immediateActionData.length === 0 ? (
-                            <EmptyState>Tidak ada data Immediate Action.</EmptyState>
+                        ) : findings.length === 0 ? (
+                            <EmptyState>{findingsView === 'PHOTO' ? 'Tidak ada data defect.' : `Tidak ada data ${findingsTitle}.`}</EmptyState>
+                        ) : findingsView === 'PHOTO' ? (
+                            <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-2 gap-3 overflow-auto p-3 md:grid-cols-4">
+                                {findings.map(row => (
+                                    <figure key={row.id} className="overflow-hidden rounded-lg border border-gray-200">
+                                        {row.photoDefect ? (
+                                            <a href={photoUrl(row.photoDefect)} target="_blank" rel="noreferrer">
+                                                <img src={photoUrl(row.photoDefect)} alt={`Foto defect ${row.defectName}`} className="h-44 w-full object-cover hover:brightness-90" />
+                                            </a>
+                                        ) : (
+                                            <div className="flex h-44 items-center justify-center bg-gray-50 text-xs text-gray-400">Tidak ada foto</div>
+                                        )}
+                                        <figcaption className="space-y-0.5 p-2 text-xs text-gray-600">
+                                            <div className="flex justify-between gap-2">
+                                                <span className="font-semibold text-gray-900">{formatDate(row.date)}</span>
+                                                <span className="font-bold text-danger">{row.qtyDefect} defect</span>
+                                            </div>
+                                            <div>{row.processName} · {row.checkingTime}</div>
+                                        </figcaption>
+                                    </figure>
+                                ))}
+                            </div>
                         ) : (
                             <div className="min-h-0 flex-1 overflow-auto">
                                 <table className="w-full text-left text-sm">
                                     <thead className="sticky top-0 z-10 bg-navy-700 text-xs uppercase tracking-wide text-white">
                                         <tr>
-                                            <th className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">No.</th>
-                                            <th className="whitespace-nowrap px-4 py-3">Tanggal</th>
-                                            <th className="hidden whitespace-nowrap px-4 py-3 md:table-cell">Checking Time</th>
-                                            <th className="w-[20%] whitespace-nowrap px-4 py-3">Defect Name</th>
-                                            <th className="whitespace-nowrap px-4 py-3 text-center">Photo Defect</th>
-                                            <th className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">Process</th>
-                                            <th className="px-4 py-3 text-right">Qty Checking</th>
-                                            <th className="px-4 py-3 text-right">Qty Defect</th>
-                                            <th className="hidden w-[25%] px-4 py-3 sm:table-cell">Action Plan</th>
-                                            <th className="hidden whitespace-nowrap px-4 py-3 text-center md:table-cell">Photo Action Plan</th>
+                                            <th className="hidden whitespace-nowrap px-3 py-3 lg:table-cell">No.</th>
+                                            <th className="whitespace-nowrap px-3 py-3">Tanggal</th>
+                                            <th className="hidden px-3 py-3 md:table-cell">Checking Time</th>
+                                            <th className="px-3 py-3">Defect Name</th>
+                                            <th className="px-3 py-3 text-center">Photo Defect</th>
+                                            <th className="hidden px-3 py-3 lg:table-cell">Process</th>
+                                            <th className="px-3 py-3 text-right">Qty Checking</th>
+                                            <th className="px-3 py-3 text-right">Qty Defect</th>
+                                            {isCap ? (
+                                                <>
+                                                    <th className="w-[16%] px-3 py-3">Root Cause</th>
+                                                    <th className="w-[16%] px-3 py-3">Corrective Action</th>
+                                                    <th className="px-3 py-3">Stopline</th>
+                                                </>
+                                            ) : (
+                                                <th className="hidden w-[25%] px-3 py-3 sm:table-cell">Action Plan</th>
+                                            )}
+                                            <th className="hidden px-3 py-3 text-center md:table-cell">{isCap ? 'Photo After' : 'Photo Action Plan'}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-gray-200">
-                                        {immediateActionData.map((row, idx) => (
+                                        {findings.map((row, idx) => (
                                             <tr key={row.id} className="hover:bg-gray-50">
-                                                <td className="hidden px-4 py-3 text-gray-500 lg:table-cell">{idx + 1}</td>
-                                                <td className="whitespace-nowrap px-4 py-3 font-semibold text-gray-800">{formatDate(row.date)}</td>
-                                                <td className="hidden px-4 py-3 text-gray-600 md:table-cell">{row.checkingTime}</td>
-                                                <td className="break-words px-4 py-3 font-semibold text-gray-900">{row.defectName}</td>
-                                                <td className="px-4 py-3 text-center">{photoLink(row.photoDefect, 'Foto defect')}</td>
-                                                <td className="hidden px-4 py-3 text-xs text-gray-700 lg:table-cell">{row.processName}</td>
-                                                <td className="px-4 py-3 text-right tabular-nums text-gray-700">{row.qtyChecking}</td>
-                                                <td className="px-4 py-3 text-right font-bold tabular-nums text-danger">{row.qtyDefect}</td>
-                                                <td className="hidden break-words px-4 py-3 text-xs text-gray-700 sm:table-cell">{row.actionPlan}</td>
-                                                <td className="hidden px-4 py-3 text-center md:table-cell">{photoLink(row.photoAfterActionPlan, 'Foto action plan')}</td>
+                                                <td className="hidden px-3 py-3 text-gray-500 lg:table-cell">{idx + 1}</td>
+                                                <td className="whitespace-nowrap px-3 py-3 font-semibold text-gray-800">{formatDate(row.date)}</td>
+                                                <td className="hidden px-3 py-3 text-gray-600 md:table-cell">{row.checkingTime}</td>
+                                                <td className="break-words px-3 py-3 font-semibold text-gray-900">{row.defectName}</td>
+                                                <td className="px-3 py-3 text-center">{photoLink(row.photoDefect, 'Foto defect')}</td>
+                                                <td className="hidden px-3 py-3 text-xs text-gray-700 lg:table-cell">{row.processName}</td>
+                                                <td className="px-3 py-3 text-right tabular-nums text-gray-700">{row.qtyChecking}</td>
+                                                <td className="px-3 py-3 text-right font-bold tabular-nums text-danger">{row.qtyDefect}</td>
+                                                {isCap ? (
+                                                    <>
+                                                        <td className="break-words px-3 py-3 text-xs text-gray-700">{row.rootCause}</td>
+                                                        <td className="break-words px-3 py-3 text-xs text-gray-700">{row.corrective}</td>
+                                                        <td className="whitespace-nowrap px-3 py-3 text-xs text-gray-700">{row.durasiStopline ? `${row.durasiStopline} menit` : '-'}</td>
+                                                    </>
+                                                ) : (
+                                                    <td className="hidden break-words px-3 py-3 text-xs text-gray-700 sm:table-cell">{row.actionPlan}</td>
+                                                )}
+                                                <td className="hidden px-3 py-3 text-center md:table-cell">{photoLink(row.photoAfterActionPlan, 'Foto sesudah perbaikan')}</td>
                                             </tr>
                                         ))}
                                     </tbody>
