@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 const DESIGN_WIDTH = 1280;
 /** Touch screens up to this long side (an iPad Pro is 1366) count as phones and tablets. */
 const MAX_TOUCH_SCREEN = 1400;
+/** The viewport Next.js renders for every page */
+const DEFAULT_VIEWPORT = 'width=device-width, initial-scale=1';
 
 /**
  * Dashboards on a phone or tablet held sideways: the whole dashboard on one screen, no scrolling.
@@ -16,32 +18,47 @@ const MAX_TOUCH_SCREEN = 1400;
 export function LandscapeFit() {
     useLayoutEffect(() => {
         const root = document.documentElement;
-        const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
-        const original = meta?.getAttribute('content') ?? 'width=device-width, initial-scale=1';
         const landscape = window.matchMedia('(orientation: landscape)');
         const touch = window.matchMedia('(pointer: coarse)');
+        // Next.js puts a new viewport tag in on every navigation between the dashboards, so it is looked up
+        // each time (a kept reference would point at a removed tag, leaving the page phone-wide but cut to one screen)
+        const viewportTag = () => document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+        const firstContent = viewportTag()?.getAttribute('content');
+        const original = firstContent && !firstContent.startsWith(`width=${DESIGN_WIDTH}`) ? firstContent : DEFAULT_VIEWPORT;
 
         const apply = () => {
+            const meta = viewportTag();
             // screen.width stays the upright width on iPhones and iPads, so take the longer side
             const longSide = Math.max(window.screen.width, window.screen.height);
             const fit = touch.matches && landscape.matches && longSide <= MAX_TOUCH_SCREEN;
             root.classList.toggle('fit-screen', fit);
+            if (!meta) return;
             // The scale is given too: a browser that had initial-scale=1 keeps it and would show only the left part.
-            // innerWidth is still the real width here, as the page only scales once it is sideways.
+            // While the tag is still the phone one, innerWidth is the real width of the screen held sideways.
             const scaled = fit && longSide < DESIGN_WIDTH;
-            const deviceWidth = meta?.getAttribute('content') === original ? window.innerWidth : longSide;
+            const current = meta.getAttribute('content');
+            const deviceWidth = current === original && window.innerWidth < DESIGN_WIDTH ? window.innerWidth : longSide;
             const content = scaled ? `width=${DESIGN_WIDTH}, initial-scale=${(deviceWidth / DESIGN_WIDTH).toFixed(4)}` : original;
-            if (meta && meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+            if (!scaled && current === original) return;
+            if (scaled && current?.startsWith(`width=${DESIGN_WIDTH},`)) return;
+            meta.setAttribute('content', content);
         };
 
         apply();
         landscape.addEventListener('change', apply);
         touch.addEventListener('change', apply);
+        // Also the device's own turn event, for browsers that are slow to report the media query
+        window.addEventListener('orientationchange', apply);
+        // A replaced or rewritten viewport tag gets the setting again
+        const headWatch = new MutationObserver(apply);
+        headWatch.observe(document.head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
         return () => {
+            headWatch.disconnect();
             landscape.removeEventListener('change', apply);
             touch.removeEventListener('change', apply);
+            window.removeEventListener('orientationchange', apply);
             root.classList.remove('fit-screen');
-            if (meta) meta.setAttribute('content', original);
+            viewportTag()?.setAttribute('content', original);
         };
     }, []);
 

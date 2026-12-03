@@ -61,7 +61,7 @@ export default function DashboardViewPage() {
     const selectedModelName = modelLabel(models.find(m => m.setupModelId === selectedModel)) || 'Select a Model';
 
     return (
-        <main className="flex min-h-[calc(100vh-2rem)] flex-col bg-gray-50">
+        <main className="flex min-h-[calc(100vh-2rem)] flex-col bg-gray-50 fit:min-h-[calc(100dvh-1.25rem)]">
             <PageHeader title="Dashboard CTQ Audit" onBack={() => router.push('/login')} />
 
             <div className="flex flex-1 items-center justify-center p-4">
