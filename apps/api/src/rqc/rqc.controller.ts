@@ -48,8 +48,9 @@ export class RqcController {
         @Query('cell') cell?: string,
         @Query('checkingTime') checkingTime?: string,
         @Query('processName') processName?: string,
+        @Query('defectName') defectName?: string,
     ) {
-        return this.rqcService.getTrends({ modelId, areaId, areaName, startDate, endDate, factoryId, cell, checkingTime, processName });
+        return this.rqcService.getTrends({ modelId, areaId, areaName, startDate, endDate, factoryId, cell, checkingTime, processName, defectName });
     }
 
     @Get('dashboard/cap-data')
@@ -148,8 +149,12 @@ export class RqcController {
         @Query('factoryId') factoryId?: string,
         @Query('cell') cell?: string,
         @Query('areaName') areaName?: string,
+        @Query('status') status?: string,
+        @Query('checkingTime') checkingTime?: string,
+        @Query('processName') processName?: string,
+        @Query('defectName') defectName?: string,
     ) {
-        return this.rqcService.getImmediateActionData({ modelId, startDate, endDate, factoryId, cell, areaName });
+        return this.rqcService.getImmediateActionData({ modelId, startDate, endDate, factoryId, cell, areaName, status, checkingTime, processName, defectName });
     }
 
     @Get('headers')
