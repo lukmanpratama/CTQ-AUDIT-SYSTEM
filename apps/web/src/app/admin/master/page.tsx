@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo } from 'react';
-import { Search, X, Plus, Edit2, Trash2, RotateCcw, Filter } from 'lucide-react';
+import { Search, X, Plus, Edit2, Trash2, RotateCcw } from 'lucide-react';
 import UsersPanel from '../../../components/admin/UsersPanel';
 import ColumnFilter from '../../../components/admin/ColumnFilter';
 import SearchInput from '../../../components/admin/SearchInput';
@@ -27,7 +27,6 @@ export default function MasterDataPage() {
 
     // Search & Filter state (sorting comes from the column headers)
     const [searchQuery, setSearchQuery] = useState('');
-    const [selectedLetter, setSelectedLetter] = useState<string>('ALL');
 
     // Fetch all collections on mount to show counts on tabs immediately.
     // ?tab=users opens a tab directly (the old /admin/users page redirects there).
@@ -46,7 +45,6 @@ export default function MasterDataPage() {
     // Reset local filters when switching tab
     useEffect(() => {
         setSearchQuery('');
-        setSelectedLetter('ALL');
         setNewItem('');
         setErrorMsg('');
     }, [activeTab]);
@@ -193,20 +191,7 @@ export default function MasterDataPage() {
     }, undefined, { initialSort: { key: 'id', dir: 'asc' } });
     useEffect(() => { cf.clearAll(); }, [activeTab]);
 
-    // Extract unique initial letters for quick filter
-    const availableLetters = useMemo(() => {
-        const letters = new Set<string>();
-        currentData.forEach(item => {
-            const row = getRow(item);
-            const firstChar = String(row.name).trim().charAt(0).toUpperCase();
-            if (firstChar >= 'A' && firstChar <= 'Z') {
-                letters.add(firstChar);
-            }
-        });
-        return Array.from(letters).sort();
-    }, [currentData, activeTab]);
-
-    // Search and letter filters on top of the header filters (cf.filtered is already sorted)
+    // Search on top of the header filters (cf.filtered is already sorted)
     const filteredAndSorted = useMemo(() => {
         let list = cf.filtered.map(item => ({
             raw: item,
@@ -223,32 +208,23 @@ export default function MasterDataPage() {
             });
         }
 
-        // Letter Filter
-        if (selectedLetter !== 'ALL') {
-            list = list.filter(item => {
-                const firstChar = String(item.row.name).trim().charAt(0).toUpperCase();
-                return firstChar === selectedLetter;
-            });
-        }
-
         return list;
-    }, [cf.filtered, activeTab, searchQuery, selectedLetter]);
+    }, [cf.filtered, activeTab, searchQuery]);
 
-    const isFiltered = searchQuery.trim() !== '' || selectedLetter !== 'ALL' || cf.activeCount > 0;
+    const isFiltered = searchQuery.trim() !== '' || cf.activeCount > 0;
 
     const pager = usePagination(filteredAndSorted, {
-        initialSize: 10,
-        resetKey: [activeTab, searchQuery, selectedLetter, cf.filters, cf.sort],
+        initialSize: 50,
+        resetKey: [activeTab, searchQuery, cf.filters, cf.sort],
     });
 
     // A new tab / search / filter / sort starts the selection over, so "Hapus Terpilih" only reaches rows in the list
     const { clear: clearSelection } = selection;
-    useEffect(() => { clearSelection(); }, [activeTab, searchQuery, selectedLetter, cf.filters, cf.sort, clearSelection]);
+    useEffect(() => { clearSelection(); }, [activeTab, searchQuery, cf.filters, cf.sort, clearSelection]);
     const pageIds = pager.pageRows.map(({ row }) => String(row.id));
 
     const handleResetFilter = () => {
         setSearchQuery('');
-        setSelectedLetter('ALL');
         cf.clearAll();
     };
 
@@ -303,7 +279,7 @@ export default function MasterDataPage() {
             {isUsersTab && <UsersPanel users={users} onChanged={fetchActiveData} />}
 
             {!isUsersTab && (<>
-                {/* Toolbar: search and the add form, then the alphabet quick filter */}
+                {/* Toolbar: search and the add form, then Reset Filter while a filter is on */}
                 <div className="admin-toolbar">
                     <SearchInput
                         value={searchQuery}
@@ -329,39 +305,8 @@ export default function MasterDataPage() {
                         </button>
                     </form>
 
-                    <div className="basis-full flex flex-wrap items-center justify-between gap-2">
-                        {/* Alphabet Quick Filter Chips */}
-                        <div className="flex items-center gap-1 overflow-x-auto pb-0.5 max-w-full text-xs">
-                            <span className="text-[11px] font-medium text-gray-400 mr-1 flex items-center gap-1 flex-shrink-0">
-                                <Filter className="w-3 h-3" />
-                                Filter Abjad:
-                            </span>
-                            <button
-                                onClick={() => setSelectedLetter('ALL')}
-                                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors flex-shrink-0 ${
-                                    selectedLetter === 'ALL'
-                                        ? 'bg-navy-700 text-white'
-                                        : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
-                                }`}
-                            >
-                                Semua
-                            </button>
-                            {availableLetters.map(letter => (
-                                <button
-                                    key={letter}
-                                    onClick={() => setSelectedLetter(selectedLetter === letter ? 'ALL' : letter)}
-                                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-medium transition-colors flex-shrink-0 ${
-                                        selectedLetter === letter
-                                            ? 'bg-navy-700 text-white'
-                                            : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-100'
-                                    }`}
-                                >
-                                    {letter}
-                                </button>
-                            ))}
-                        </div>
-
-                        {isFiltered && (
+                    {isFiltered && (
+                        <div className="basis-full flex justify-end">
                             <button
                                 onClick={handleResetFilter}
                                 className="inline-flex items-center gap-1 text-[11px] text-navy-600 hover:text-navy-800 hover:underline transition-colors font-medium"
@@ -369,8 +314,8 @@ export default function MasterDataPage() {
                                 <RotateCcw className="w-3 h-3" />
                                 Reset Filter
                             </button>
-                        )}
-                    </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* Error Message Notification */}
@@ -400,7 +345,7 @@ export default function MasterDataPage() {
                                     <th className="text-left py-3 px-4 w-10"><SelectAllCheckbox ids={pageIds} selection={selection} /></th>
                                     <th className="text-left py-3 px-4 w-24"><ColumnFilter {...cf.bind('id', 'ID')} /></th>
                                     <th className="text-left py-3 px-4"><ColumnFilter {...cf.bind('name', `Nama ${tabLabel}`)} /></th>
-                                    <th className="text-right py-3 px-4 w-36">Aksi</th>
+                                    <th className="text-right py-3 px-4 w-36">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">

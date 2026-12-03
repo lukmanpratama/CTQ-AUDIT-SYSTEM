@@ -10,7 +10,7 @@ export const PAGE_SIZES = [5, 10, 25, 50, 100] as const;
  * to page 1 whenever it changes (a search, a filter, a sort). A page that no longer exists after
  * a delete or a filter falls back to the last one.
  */
-export function usePagination<T>(rows: T[], { initialSize = 10, resetKey }: { initialSize?: number; resetKey?: unknown } = {}) {
+export function usePagination<T>(rows: T[], { initialSize = 50, resetKey }: { initialSize?: number; resetKey?: unknown } = {}) {
     const [pageSize, setPageSizeState] = useState(initialSize);
     const [page, setPage] = useState(1);
     const key = JSON.stringify(resetKey ?? null);

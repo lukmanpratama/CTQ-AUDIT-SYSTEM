@@ -52,7 +52,7 @@ export default function SetupCtqPage() {
         photo: { get: m => (m.picture ? 'Ada' : 'Tidak ada') },
         audit: { get: m => (m.internalAuditFile ? 'Ada' : 'Tidak ada') },
     });
-    const pager = usePagination(cf.filtered, { initialSize: 10, resetKey: [cf.filters, cf.sort] });
+    const pager = usePagination(cf.filtered, { initialSize: 50, resetKey: [cf.filters, cf.sort] });
 
     // Ticked models; a new filter / sort starts over, so "Hapus Terpilih" only reaches models in the list
     const selection = useRowSelection();
@@ -318,7 +318,7 @@ export default function SetupCtqPage() {
                                 <th className="text-left py-3 px-4 min-w-[240px]"><ColumnFilter {...cf.bind('articles', 'Articles')} /></th>
                                 <th className="text-left py-3 px-4 w-32"><ColumnFilter {...cf.bind('photo', 'Photo')} /></th>
                                 <th className="text-left py-3 px-4 w-32"><ColumnFilter {...cf.bind('audit', 'Int. Audit')} /></th>
-                                <th className="text-right py-3 px-4 w-[250px] sticky right-0 z-20 bg-gray-50 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]">Aksi</th>
+                                <th className="text-right py-3 px-4 w-[250px] sticky right-0 z-20 bg-gray-50 shadow-[-8px_0_8px_-8px_rgba(0,0,0,0.12)]">Action</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">

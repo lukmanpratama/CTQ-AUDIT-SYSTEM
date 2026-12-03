@@ -53,7 +53,7 @@ export default function SetupDefectTqcPage() {
         return cf.filtered.filter(item => words.every(w => item.defectName.toLowerCase().includes(w)));
     }, [cf.filtered, search]);
 
-    const pager = usePagination(filtered, { initialSize: 25, resetKey: [search, cf.filters, cf.sort] });
+    const pager = usePagination(filtered, { initialSize: 50, resetKey: [search, cf.filters, cf.sort] });
     const { pageRows, firstIndex } = pager;
 
     // Ticked rows; a new search / filter / sort starts over, so "Hapus Terpilih" only reaches rows in the list
