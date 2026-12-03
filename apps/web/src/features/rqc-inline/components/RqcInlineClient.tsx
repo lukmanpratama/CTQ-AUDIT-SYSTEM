@@ -12,6 +12,7 @@ import { PageHeader } from '../../../components/dashboard/PageHeader';
 import { DateRangeFilter, FilterChip, SelectFilter, Tabs } from '../../../components/dashboard/Filters';
 import { EmptyState, Panel } from '../../../components/dashboard/Panel';
 import { Modal } from '../../../components/dashboard/Modal';
+import { processImageUrl } from '../../../lib/image-url';
 import { CHART_FONT, COLOR, TOOLTIP_STYLE } from '../../../lib/dashboard-theme';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, ReferenceLine, LabelList, Tooltip } from 'recharts';
 import { apiClient } from '../../../lib/api-client';
@@ -444,7 +445,9 @@ export function RqcInlineClient({ searchParams }: { searchParams: any }) {
             onChange: (name: string) => setActiveAreaFilter(name === ALL_AREAS ? null : name),
         };
 
-    const photoUrl = (photo: string) => (photo.startsWith('http') ? photo : `/api/files/${photo}`);
+    // Photos are stored as storage (MinIO) addresses such as http://localhost:9000/ctqaudit/<key>, which only work
+    // on the server itself; processImageUrl turns them into /api/files/<key>, which works from any device and domain
+    const photoUrl = (photo: string) => processImageUrl(photo);
     const photoLink = (photo: string | null | undefined, alt: string) => photo ? (
         <a href={photoUrl(photo)} target="_blank" rel="noreferrer" className="inline-block">
             <img src={photoUrl(photo)} alt={alt} className="h-16 w-16 rounded-md border border-gray-200 object-cover hover:brightness-90" />
