@@ -74,7 +74,7 @@ export function DashboardHeader({ filters, filtersOptions, onFilterChange }: any
     );
 }
 
-function FilterSelect({ label, value, options, onChange }: any) {
+export function FilterSelect({ label, value, options, onChange }: any) {
     return (
         <label className="admin-inline-field relative flex-1 min-w-[8.5rem] max-w-[13rem] cursor-pointer">
             <span className="text-gray-500 flex-shrink-0">{label}:</span>
@@ -92,7 +92,7 @@ function FilterSelect({ label, value, options, onChange }: any) {
     );
 }
 
-function DateInput({ label, placeholder, value, onChange }: any) {
+export function DateInput({ label, placeholder, value, onChange }: any) {
     return (
         <label className="admin-inline-field cursor-pointer">
             <span className="text-gray-500 flex-shrink-0">{label}</span>

@@ -21,6 +21,7 @@ import { TqcModule } from './tqc/tqc.module';
 import { TqcSetupDefectModule } from './tqc-setup-defect/tqc-setup-defect.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { DataVersionModule } from './data-version/data-version.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -74,6 +75,7 @@ import { DataVersionModule } from './data-version/data-version.module';
     // RQC Audit Transactions
     // ─────────────────────────────────────────────
     RqcModule,
+    AnalyticsModule,
 
     // ─────────────────────────────────────────────
     // File Storage (MinIO)
