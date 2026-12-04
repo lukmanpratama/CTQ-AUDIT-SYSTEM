@@ -28,6 +28,9 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
     const [loading, setLoading] = useState(true);
     const [header, setHeader] = useState<any>(null);
     const [defectNames, setDefectNames] = useState<Record<string, string>>({});
+    // Area names by setupAreaId, from the model's CTQ setup (the report itself only carries the ids)
+    const [areaNames, setAreaNames] = useState<Record<string, string>>({});
+    const [inspectorName, setInspectorName] = useState('');
 
     useEffect(() => {
         const fetchHeader = async () => {
@@ -36,6 +39,16 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                 if (res.ok) {
                     const data = await res.json();
                     setHeader(data);
+                    // Inspector name from the user list (the report only stores the NIK)
+                    if (data.nik) {
+                        fetch('/api/master/users')
+                            .then(r => (r.ok ? r.json() : []))
+                            .then((users: any[]) => {
+                                const user = Array.isArray(users) ? users.find(u => String(u.nik) === String(data.nik)) : null;
+                                if (user?.namaUser) setInspectorName(user.namaUser);
+                            })
+                            .catch(e => console.error('Failed to fetch inspector name', e));
+                    }
                     // Defect names come from the model's CTQ setup (same source as the Defect Type dropdown)
                     if (data.setupModelId) {
                         try {
@@ -43,7 +56,9 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                             if (treeRes.ok) {
                                 const tree = await treeRes.json();
                                 const names: Record<string, string> = {};
+                                const areas: Record<string, string> = {};
                                 tree.areas?.forEach((area: any) => {
+                                    if (area.masterArea?.area) areas[String(area.setupAreaId)] = area.masterArea.area;
                                     area.setupProcesses?.forEach((proc: any) => {
                                         proc.setupDefects?.forEach((sd: any) => {
                                             if (sd.masterDefect?.defect) names[String(sd.defectId)] = sd.masterDefect.defect;
@@ -51,6 +66,7 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                                     });
                                 });
                                 setDefectNames(names);
+                                setAreaNames(areas);
                             }
                         } catch (e) {
                             console.error('Failed to fetch defect names', e);
@@ -86,19 +102,28 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
     let totalQtyChecking = 0;
     let totalQtyDefect = 0;
     const findings: any[] = [];
+    // One row per inspected process, grouped by area, for the Area & Process Detail table
+    const processRows: { areaKey: string; areaName: string; processName: string; ctq: string; risk: string; qtyChecking: number; qtyDefect: number; status: 'CAP' | 'IA' | 'OK' }[] = [];
 
     if (header.rqcAreas) {
         header.rqcAreas.forEach((area: any) => {
+            const areaName = areaNames[String(area.setupAreaId)] || `Area #${area.setupAreaId}`;
             if (area.rqcProcesses) {
                 area.rqcProcesses.forEach((proc: any) => {
                     totalQtyChecking += proc.qtyChecking;
+                    const processName = proc.setupProcess?.masterProcess?.process || 'Unknown Process';
+                    let processDefects = 0;
+                    let processCap = false;
 
                     proc.rqcInspections?.forEach((insp: any) => {
                         totalQtyDefect += insp.qtyDefect;
+                        processDefects += insp.qtyDefect || 0;
+                        if (insp.qtyDefect > 0 && insp.status === 'CAP') processCap = true;
                         if (insp.qtyDefect > 0 || insp.photoDefect || insp.photoAfterActionPlan) {
                             findings.push({
                                 id: insp.rqcInspectionId,
-                                processName: proc.setupProcess?.masterProcess?.process || 'Unknown Process',
+                                areaName,
+                                processName,
                                 defectName: insp.masterDefect?.defect || defectNames[String(insp.defectId)] || `Defect #${insp.defectId}`,
                                 qtyDefect: insp.qtyDefect,
                                 qtyChecking: proc.qtyChecking,
@@ -111,10 +136,23 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                             });
                         }
                     });
+
+                    processRows.push({
+                        areaKey: String(area.rqcAreaId),
+                        areaName,
+                        processName,
+                        ctq: proc.setupProcess?.ctq || '-',
+                        risk: proc.setupProcess?.riskLevel || '-',
+                        qtyChecking: proc.qtyChecking || 0,
+                        qtyDefect: processDefects,
+                        status: processCap ? 'CAP' : processDefects > 0 ? 'IA' : 'OK',
+                    });
                 });
             }
         });
     }
+    // How many rows each area spans in the detail table (its name shows once)
+    const areaSpan = processRows.reduce<Record<string, number>>((acc, r) => { acc[r.areaKey] = (acc[r.areaKey] || 0) + 1; return acc; }, {});
 
     const defectRate = totalQtyChecking > 0 ? (totalQtyDefect / totalQtyChecking) * 100 : 0;
     const passRate = 100 - defectRate;
@@ -173,9 +211,13 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                             <span className="text-gray-500 w-40 font-medium">Factory / Cell</span>
                             <span className="text-gray-900 font-semibold">{header.factory?.factory || '-'} / {header.cell || '-'}</span>
                         </div>
-                        <div className="flex pt-1">
-                            <span className="text-gray-500 w-40 font-medium">Inspector ID</span>
+                        <div className="flex border-b border-gray-100 pb-3">
+                            <span className="text-gray-500 w-40 font-medium">Inspector NIK</span>
                             <span className="text-gray-900 font-semibold">{header.nik}</span>
+                        </div>
+                        <div className="flex pt-1">
+                            <span className="text-gray-500 w-40 font-medium">Inspector Name</span>
+                            <span className="text-gray-900 font-semibold">{inspectorName || '-'}</span>
                         </div>
                     </div>
                 </div>
@@ -206,9 +248,66 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                 </div>
             </div>
 
-            {/* AI & CAP */}
+            {/* Every area and process of the report with its result */}
             <div className="mt-8">
-                <h2 className="text-gray-900 font-bold mb-3">Resolution Tracking</h2>
+                <h2 className="text-gray-900 font-bold mb-3">Area &amp; Process Detail</h2>
+                {processRows.length === 0 ? (
+                    <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm text-sm text-gray-400 italic">
+                        No processes recorded in this inspection.
+                    </div>
+                ) : (
+                    <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="bg-gray-50 border-b border-gray-200">
+                                <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                                    <th className="px-4 py-3">Area</th>
+                                    <th className="px-4 py-3">Process</th>
+                                    <th className="px-4 py-3">CTQ</th>
+                                    <th className="px-4 py-3">Risk</th>
+                                    <th className="px-4 py-3 text-right">Qty Checking</th>
+                                    <th className="px-4 py-3 text-right">Defect</th>
+                                    <th className="px-4 py-3 text-right">Defect Rate</th>
+                                    <th className="px-4 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {processRows.map((r, i) => {
+                                    const firstOfArea = i === 0 || processRows[i - 1].areaKey !== r.areaKey;
+                                    const rate = r.qtyChecking > 0 ? (r.qtyDefect / r.qtyChecking) * 100 : 0;
+                                    return (
+                                        <tr key={`${r.areaKey}-${i}`} className={r.status === 'CAP' ? 'bg-red-50' : ''}>
+                                            {firstOfArea && (
+                                                <td rowSpan={areaSpan[r.areaKey]} className="px-4 py-3 align-top font-bold text-gray-900 uppercase bg-white border-r border-gray-100">
+                                                    {r.areaName}
+                                                </td>
+                                            )}
+                                            <td className="px-4 py-3 font-medium text-gray-900">{r.processName}</td>
+                                            <td className="px-4 py-3 text-gray-600">{r.ctq}</td>
+                                            <td className="px-4 py-3 text-gray-600">{r.risk}</td>
+                                            <td className="px-4 py-3 text-right font-semibold">{r.qtyChecking.toLocaleString()}</td>
+                                            <td className={`px-4 py-3 text-right font-semibold ${r.qtyDefect > 0 ? 'text-red-600' : 'text-gray-400'}`}>{r.qtyDefect.toLocaleString()}</td>
+                                            <td className={`px-4 py-3 text-right ${r.status === 'CAP' ? 'font-bold text-red-600' : 'text-gray-600'}`}>{rate.toFixed(2)}%</td>
+                                            <td className="px-4 py-3 whitespace-nowrap">
+                                                {r.status === 'CAP' ? (
+                                                    <span className="rounded bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700">CAP</span>
+                                                ) : r.status === 'IA' ? (
+                                                    <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Immediate Action</span>
+                                                ) : (
+                                                    <span className="rounded bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">No Defect</span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </div>
+
+            {/* Immediate Action & CAP */}
+            <div className="mt-8">
+                <h2 className="text-gray-900 font-bold mb-3">Result Summary</h2>
                 <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         {/* Immediate Action */}
@@ -228,7 +327,7 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                                             <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 mr-2.5 mt-2 flex-shrink-0"></span>
                                             <span>
                                                 <span className="font-semibold text-gray-900">{f.defectName}</span>
-                                                <span className="block text-xs text-gray-500">{f.processName}</span>
+                                                <span className="block text-xs text-gray-500">{f.areaName} · {f.processName}</span>
                                             </span>
                                         </li>
                                     ))}
@@ -255,7 +354,7 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                                             <span className="w-1.5 h-1.5 rounded-full bg-red-500 mr-2.5 mt-2 flex-shrink-0"></span>
                                             <span>
                                                 <span className="font-semibold text-gray-900">{f.defectName}</span>
-                                                <span className="block text-xs text-gray-500">{f.processName}</span>
+                                                <span className="block text-xs text-gray-500">{f.areaName} · {f.processName}</span>
                                             </span>
                                         </li>
                                     ))}
@@ -280,8 +379,10 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50 border-b border-gray-200">
                                 <tr className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                                    <th className="px-4 py-3">Defect / Process</th>
-                                    <th className="px-4 py-3 text-right">Defect</th>
+                                    <th className="px-4 py-3">Area</th>
+                                    <th className="px-4 py-3">Process</th>
+                                    <th className="px-4 py-3">Defect</th>
+                                    <th className="px-4 py-3 text-right">Qty</th>
                                     <th className="px-4 py-3">Status</th>
                                     <th className="px-4 py-3 min-w-[260px]">Follow-up</th>
                                     <th className="px-4 py-3">Photos</th>
@@ -296,10 +397,9 @@ export default function AdminInspectionSummaryPage({ params }: { params: Promise
                                     const rate = f.qtyChecking > 0 ? (f.qtyDefect / f.qtyChecking) * 100 : 0;
                                     return (
                                         <tr key={f.id} className={`align-top ${f.isCap ? 'bg-red-50' : ''}`}>
-                                            <td className="px-4 py-3">
-                                                <div className="font-semibold text-gray-900">{f.defectName}</div>
-                                                <div className="text-xs text-gray-500 mt-0.5">{f.processName}</div>
-                                            </td>
+                                            <td className="px-4 py-3 font-semibold text-gray-900 uppercase whitespace-nowrap">{f.areaName}</td>
+                                            <td className="px-4 py-3 text-gray-700">{f.processName}</td>
+                                            <td className="px-4 py-3 font-semibold text-gray-900">{f.defectName}</td>
                                             <td className="px-4 py-3 text-right whitespace-nowrap">
                                                 <div className="font-semibold text-red-600">{f.qtyDefect} / {f.qtyChecking}</div>
                                                 <div className={`text-xs ${f.isCap ? 'font-bold text-red-600' : 'text-gray-500'}`}>{rate.toFixed(2)}%</div>
