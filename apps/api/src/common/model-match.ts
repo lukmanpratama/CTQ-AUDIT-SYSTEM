@@ -46,13 +46,16 @@ export function poWhereForModel(model: ModelWithArticles): Prisma.MasterPoWhereI
     return modelNameContainsWhere(model.modelName);
 }
 
-/** TQC report rows that belong to this model. `nameMatch` keeps each caller's legacy name behaviour. */
-export function tqcWhereForModel(model: ModelWithArticles, nameMatch: 'contains' | 'equals' = 'contains'): Prisma.TqcReportWhereInput {
-    const articles = modelArticles(model);
-    if (articles.length > 0) return { article: { in: articles, mode: 'insensitive' } };
-    return nameMatch === 'equals'
-        ? { model: model.modelName }
-        : { model: { contains: model.modelName, mode: 'insensitive' } };
+/** Model name as compared with TQC rows: trimmed, inner spaces collapsed */
+export const normalizeModelName = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim(); // \s also covers non-breaking spaces
+
+/**
+ * TQC report rows that belong to this model: the TQC Model column equals the Setup CTQ model name
+ * (case ignored). Articles are not used for TQC. tqc_report.model is stored normalized (see
+ * TqcService), so a plain comparison is enough. The second argument is ignored (kept for callers).
+ */
+export function tqcWhereForModel(model: ModelWithArticles, _nameMatch?: 'contains' | 'equals'): Prisma.TqcReportWhereInput {
+    return { model: { equals: normalizeModelName(model.modelName), mode: 'insensitive' } };
 }
 
 /** Label used wherever models are listed, so models sharing a name can be told apart. */

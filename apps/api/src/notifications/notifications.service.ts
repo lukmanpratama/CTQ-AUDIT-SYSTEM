@@ -239,7 +239,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
                         if (!dailyMap.has(dateStr)) dailyMap.set(dateStr, { checking: 0, defect: 0, rqcChecking: 0, rqcDefect: 0, rqcDefectRateSum: 0, rqcProcessCount: 0, tqcProcessMap: new Map() });
                         const dStats = dailyMap.get(dateStr)!;
 
-                        const isUspDefect = !!tqc.uspClassification?.trim();
+                        // Every TQC defect counts (the USP Classification rule was dropped)
+                        const isUspDefect = true;
                         if (isUspDefect) dStats.defect += (tqc.qtyDefect || 0);
 
                         const cellKey = tqc.cell || tqc.building || 'no-cell';

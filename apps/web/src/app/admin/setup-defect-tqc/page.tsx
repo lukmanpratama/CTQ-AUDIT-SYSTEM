@@ -7,6 +7,7 @@ import SearchInput from '../../../components/admin/SearchInput';
 import TablePager, { usePagination } from '../../../components/admin/TablePager';
 import { SelectAllCheckbox, SelectCheckbox, SelectionBar, bulkFailureMessage, deleteInBatches, responseMessage, useRowSelection } from '../../../components/admin/RowSelect';
 import { useColumnFilters } from '../../../lib/column-filters';
+import SetupTqcTabs from '../../../components/admin/SetupTqcTabs';
 
 const CTQ_TYPES = [
     'External Compliance',
@@ -282,10 +283,11 @@ export default function SetupDefectTqcPage() {
 
     return (
         <div className="admin-page">
+            <SetupTqcTabs />
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
-                    <h1 className="admin-page-title">Setup Defect TQC</h1>
-                    <p className="admin-page-subtitle">Map TQC Excel Defect Names to standardized CTQ Types.</p>
+                    <h1 className="admin-page-title">Setup CTQ TQC</h1>
+                    <p className="admin-page-subtitle">CTQ Type untuk setiap nama defect TQC (berlaku untuk semua model).</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <button

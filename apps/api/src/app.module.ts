@@ -22,6 +22,7 @@ import { TqcSetupDefectModule } from './tqc-setup-defect/tqc-setup-defect.module
 import { NotificationsModule } from './notifications/notifications.module';
 import { DataVersionModule } from './data-version/data-version.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { TqcUspSetupModule } from './tqc-usp-setup/tqc-usp-setup.module';
 
 @Module({
   imports: [
@@ -83,6 +84,7 @@ import { AnalyticsModule } from './analytics/analytics.module';
     FilesModule,
     TqcModule,
     TqcSetupDefectModule,
+    TqcUspSetupModule,
 
     // Clears the response cache and bumps the data version after every write
     DataVersionModule,

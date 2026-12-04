@@ -8,10 +8,11 @@ import { MODEL_MATCH_SELECT } from '../common/model-match';
 import { CreateHeaderDto, CreateInspectionDto, UpdateHeaderDto } from './rqc.dto';
 import { modelLabel, tqcWhereForModel } from '../common/model-match';
 import { TQC_CHECK_PER_DAY, TQC_CHECK_PER_HOUR, isCtqTqcDefect, tqcDayCellChecking } from '../common/tqc-checking';
+import { loadTqcUspLookup } from '../tqc-usp-setup/tqc-usp-setup.service';
 import { columnFilterWhere, parseColumnFilters, parseSort, searchWords, type ColumnFilterSel } from '../common/column-filters';
 
-// TQC defects count on the CTQ dashboards only when the row has a USP Classification
-const hasUspClassification = (tqc: { uspClassification?: string | null }) => !!tqc.uspClassification?.trim();
+// Every TQC defect counts (see isCtqTqcDefect); kept as a name for the places that used to filter
+const hasUspClassification = (tqc: { uspClassification?: string | null }) => isCtqTqcDefect(tqc);
 
 type HeaderListFilters = { model?: string; modelId?: string; startDate?: string; endDate?: string; checkingTime?: string; inspector?: string; factoryId?: string; cell?: string; nik?: string };
 
@@ -1575,6 +1576,8 @@ export class RqcService {
                 // CTQ Type per defect name from Setup Defect TQC (a CTQ Type set on the row wins)
                 const normDefect = (n: string) => (n || '').replace(/\s+/g, ' ').trim().toLowerCase();
                 const ctqByDefect = new Map((await this.prisma.setupDefectTqc.findMany()).map(m => [normDefect(m.defectName), m.ctqType]));
+                // USP per defect name from Setup CTQ TQC (the row's own USP Classification wins)
+                const uspOf = await loadTqcUspLookup(this.prisma, masterModel.setupModelId);
 
                 const tqcMap = new Map<string, {
                     areaName: string;
@@ -1611,7 +1614,8 @@ export class RqcService {
                         });
                     }
                     const procEntry = modEntry.processMap.get(defectName)!;
-                    if (tqc.uspClassification?.trim()) procEntry.uspSet.add(tqc.uspClassification.trim());
+                    const rowUsp = uspOf(tqc);
+                    if (rowUsp) procEntry.uspSet.add(rowUsp);
                     const rowCtq = tqc.ctqType?.trim() || ctqByDefect.get(normDefect(defectName));
                     if (rowCtq) procEntry.ctqSet.add(rowCtq);
 
@@ -2292,6 +2296,8 @@ export class RqcService {
 
         // 2. TQC Base Data
         const tqcRecords = await this.prisma.tqcReport.findMany({ where: tqcWhere });
+        // USP per defect name from Setup CTQ TQC (the row's own USP Classification wins)
+        const uspOf = await loadTqcUspLookup(this.prisma, modelId);
         const tqcDefectAggregates = new Map<string, { qtyDefect: number, uspName: string | null }>();
         const tqcUspAggregates = new Map<string, { qtyDefect: number }>();
 
@@ -2307,7 +2313,7 @@ export class RqcService {
 
             globalTqcUniqueChecks.set(uniqueDayCellKey, tqcDayChecks.get(uniqueDayCellKey) ?? TQC_CHECK_PER_DAY);
 
-            const uspName = t.uspClassification ? t.uspClassification.toUpperCase() : null;
+            const uspName = uspOf(t)?.toUpperCase() ?? null;
             if (uspName) uspsSet.add(uspName); // Register any TQC USP just in case
 
             const defName = t.defectName || 'Unmapped';

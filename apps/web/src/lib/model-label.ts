@@ -7,9 +7,8 @@ export const modelLabel = (model?: ModelLike | null) => {
     return model.modelNo ? `${model.modelName} (${model.modelNo})` : model.modelName;
 };
 
-/** A TQC row belongs to a model through its article when the model has articles, else by name. */
-export const tqcRowMatchesModel = (row: { model?: string | null; article?: string | null }, model: ModelLike) => {
-    const articles = (model.articles || []).map(a => a.article.toUpperCase());
-    if (articles.length > 0) return articles.includes(String(row.article || '').trim().toUpperCase());
-    return row.model === model.modelName;
-};
+const normName = (s?: string | null) => String(s ?? '').replace(/\s+/g, ' ').trim().toUpperCase();
+
+/** A TQC row belongs to a model when its Model column is the model's name (case and spacing ignored). */
+export const tqcRowMatchesModel = (row: { model?: string | null; article?: string | null }, model: ModelLike) =>
+    !!model.modelName && normName(row.model) === normName(model.modelName);
