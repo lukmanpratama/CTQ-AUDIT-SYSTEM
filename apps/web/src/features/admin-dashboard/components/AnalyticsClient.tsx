@@ -462,14 +462,14 @@ function RankCard({ title, note, rows, share, showSource }: { title: string; not
             action={<span className="text-[11px] text-gray-400">{note ? `${note} · ` : ''}{rows.length} item</span>}
         >
             {top.length === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
-                <table className="w-full text-xs">
+                <table className="w-full table-fixed text-xs">
                     <thead>
                         <tr className="text-[10px] uppercase tracking-wide text-gray-400">
-                            <th className="w-5 pb-1 text-left font-semibold">#</th>
+                            <th className="w-6 pb-1 text-left font-semibold">#</th>
                             <th className="pb-1 text-left font-semibold">Nama</th>
                             <th className="w-12 pb-1 text-right font-semibold">Defect</th>
-                            <th className="w-16 pb-1 text-right font-semibold">{share ? 'Share' : 'Def. Rate'}</th>
-                            {!share && <th className="w-16 pb-1 text-right font-semibold">Pass</th>}
+                            <th className="w-14 pb-1 text-right font-semibold" title={share ? 'Qty defect dibagi seluruh qty checking' : 'Defect rate'}>{share ? 'Share' : 'Rate'}</th>
+                            {!share && <th className="w-14 pb-1 text-right font-semibold">Pass</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -478,7 +478,7 @@ function RankCard({ title, note, rows, share, showSource }: { title: string; not
                             return (
                                 <tr key={row.name} className="border-t border-gray-100 align-top">
                                     <td className="py-1.5 text-gray-400 tabular-nums">{i + 1}</td>
-                                    <td className="py-1.5 pr-2">
+                                    <td className="py-1.5 pr-2 min-w-0 overflow-hidden">
                                         <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="truncate font-medium text-gray-800" title={row.name}>{row.name}</span>
                                             {showSource && row.sources.map(s => (
