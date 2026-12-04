@@ -11,8 +11,13 @@ export const TQC_CHECK_PER_HOUR = 120;
 export const TQC_HOURS_PER_DAY = 8;
 export const TQC_CHECK_PER_DAY = TQC_CHECK_PER_HOUR * TQC_HOURS_PER_DAY;
 
-/** A TQC row is a CTQ defect only when it has a USP Classification (filled on the TQC Records page or import). */
-export const isCtqTqcDefect = (row: { uspClassification?: string | null }) => !!row.uspClassification?.trim();
+/**
+ * Every TQC defect counts on the dashboards. (Until 2026-12 only rows with a USP Classification
+ * counted; imports rarely carry that column, so whole TQC imports showed 0 defects.) The USP of a
+ * TQC defect now comes from Setup CTQ TQC (see tqc-usp-setup), the row's own USP Classification
+ * winning when it is filled.
+ */
+export const isCtqTqcDefect = (_row?: { uspClassification?: string | null }) => true;
 
 type TqcCheckRow ={ qtyChecking?: number | null; time?: string | null };
 

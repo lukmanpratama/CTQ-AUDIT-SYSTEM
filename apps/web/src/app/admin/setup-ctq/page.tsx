@@ -275,7 +275,7 @@ export default function SetupCtqPage() {
         <div className="admin-page">
             {/* Title and the Add Model form stay at the top; only the model rows scroll */}
             <div>
-                <h1 className="admin-page-title">CTQ Setup</h1>
+                <h1 className="admin-page-title">Setup CTQ RQC</h1>
                 <p className="admin-page-subtitle">
                     Define model hierarchies: Model &rarr; Area &rarr; Process &rarr; Defect.
                     <span className="ml-2 px-1.5 rounded-full text-[10px] font-mono bg-gray-200 text-gray-700 align-middle">{models.length} model</span>

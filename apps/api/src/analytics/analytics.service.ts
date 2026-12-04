@@ -1,7 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { MODEL_MATCH_SELECT, modelLabel, normalizeArticle, tqcWhereForModel } from '../common/model-match';
+import { MODEL_MATCH_SELECT, modelLabel, normalizeModelName, tqcWhereForModel } from '../common/model-match';
+import { loadTqcUspLookup } from '../tqc-usp-setup/tqc-usp-setup.service';
 import { isCtqTqcDefect, tqcDayCellChecking } from '../common/tqc-checking';
 
 export type AnalyticsFilters = { startDate?: string; endDate?: string; modelId?: string };
@@ -146,7 +147,7 @@ export class AnalyticsService {
             if (!model) return this.emptyTqc();
             Object.assign(where, tqcWhereForModel(model));
         }
-        const [rows, mappings, articles] = await Promise.all([
+        const [rows, mappings, models, uspOf] = await Promise.all([
             this.prisma.tqcReport.findMany({
                 where,
                 select: {
@@ -155,17 +156,23 @@ export class AnalyticsService {
                 },
             }),
             this.prisma.setupDefectTqc.findMany({ select: { defectName: true, ctqType: true } }),
-            this.prisma.setupModelArticle.findMany({ select: { article: true, setupModel: { select: { modelName: true, modelNo: true } } } }),
+            this.prisma.setupModel.findMany({ select: { modelName: true, modelNo: true } }),
+            loadTqcUspLookup(this.prisma, modelId),
         ]);
         if (rows.length === 0) return this.emptyTqc();
 
         const ctqByDefect = new Map(mappings.map(m => [norm(m.defectName).toLowerCase(), m.ctqType]));
-        const modelByArticle = new Map(articles.map(a => [normalizeArticle(a.article), modelLabel(a.setupModel)]));
+        // TQC rows belong to a Setup CTQ model by name; a name shared by several Model Nos is shown as the name
+        const modelByName = new Map<string, string>();
+        for (const m of models) {
+            const k = normalizeModelName(m.modelName).toUpperCase();
+            modelByName.set(k, modelByName.has(k) ? normalizeModelName(m.modelName) : modelLabel(m));
+        }
 
         type Row = typeof rows[number];
         const cellOf = (t: Row) => norm(t.cell || t.building).toUpperCase() || 'NO-CELL';
         const moduleOf = (t: Row) => norm(t.moduleType).toUpperCase() || 'UNKNOWN';
-        const modelOf = (t: Row) => modelByArticle.get(normalizeArticle(t.article)) || norm(t.model) || 'UNKNOWN';
+        const modelOf = (t: Row) => modelByName.get(normalizeModelName(t.model).toUpperCase()) || norm(t.model) || 'UNKNOWN';
         // Checking qty: 960 per day per cell (per module), adjusted by edited hour slots
         const checkingOf = (subset: Row[]) => {
             const days = tqcDayCellChecking(subset, t => `${day(t.date)}_${moduleOf(t)}_${cellOf(t)}`);
@@ -185,7 +192,7 @@ export class AnalyticsService {
             push(byGroup.module, keys.module, t);
             push(byGroup.cell, keys.cell, t);
             push(byGroup.day, keys.day, t);
-            // Every row marks its hour slot as checked; only CTQ defects (with a USP Classification) count
+            // Every row marks its hour slot as checked; every defect counts
             const q = isCtqTqcDefect(t) ? Number(t.qtyDefect) || 0 : 0;
             r.model.add(keys.model, q, 0, q > 0 ? 1 : 0);
             r.module.add(keys.module, q, 0, q > 0 ? 1 : 0);
@@ -193,7 +200,7 @@ export class AnalyticsService {
             if (q <= 0) continue;
             qtyDefect += q;
             defectRows++;
-            r.usp.add(t.uspClassification, q, 0, 1);
+            r.usp.add(uspOf(t), q, 0, 1);
             r.ctq.add(t.ctqType || ctqByDefect.get(norm(t.defectName).toLowerCase()), q, 0, 1);
             r.defect.add(t.defectName, q, 0, 1);
         }

@@ -79,7 +79,10 @@ export function AnalyticsClient() {
     const { refreshKey, isBackgroundRefresh } = useDataRefresh();
 
     useEffect(() => {
-        apiClient.get<any>('/rqc/filters').then(res => setModels(res?.models || [])).catch(console.error);
+        // Every Setup CTQ model: TQC data reaches a model by its name, also without RQC inspections
+        apiClient.get<any[]>('/ctq-setup/models')
+            .then(res => setModels([...(res || [])].sort((a, b) => modelLabel(a).localeCompare(modelLabel(b)))))
+            .catch(console.error);
     }, []);
 
     useEffect(() => {
@@ -266,7 +269,7 @@ export function AnalyticsClient() {
                         ))}
                     </div>
                     <p className="text-[11px] text-gray-500">
-                        Defect TQC dihitung hanya untuk baris yang memiliki USP Classification, sama dengan dashboard lainnya. Rate USP, CTQ dan Defect adalah qty defect dibagi seluruh qty checking;
+                        Semua defect TQC dihitung. USP TQC diambil dari Setup CTQ TQC, CTQ TQC dari CTQ Type per Defect. Rate USP, CTQ dan Defect adalah qty defect dibagi seluruh qty checking;
                         rate Model, Factory, Process, Area dan Cell dibagi qty checking masing-masing.
                     </p>
                 </div>

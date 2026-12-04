@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CTQ_TYPES } from '../tqc-setup-defect/tqc-setup-defect.dto';
 import { TQC_CHECK_PER_HOUR } from '../common/tqc-checking';
 import { UpdateTqcRecordDto } from './tqc.dto';
+import { normalizeModelName } from '../common/model-match';
 
 @Injectable()
 export class TqcService implements OnModuleInit {
@@ -24,6 +25,12 @@ export class TqcService implements OnModuleInit {
                 `ALTER TABLE tqc_report ADD COLUMN IF NOT EXISTS ctq_type VARCHAR(100)`
             );
             this.logger.log('DB migration: usp_classification, qty_checking and ctq_type columns ensured on tqc_report');
+            // TQC rows are matched to Setup CTQ models by name: keep the Model column trimmed with single spaces
+            const fixed = await this.prisma.$executeRawUnsafe(
+                `UPDATE tqc_report SET model = btrim(regexp_replace(model, '[[:space:]\u00a0]+', ' ', 'g'))
+                 WHERE model IS NOT NULL AND model <> btrim(regexp_replace(model, '[[:space:]\u00a0]+', ' ', 'g'))`
+            );
+            if (fixed > 0) this.logger.log(`Normalized the Model of ${fixed} TQC rows`);
         } catch (e: any) {
             this.logger.warn('DB migration check skipped: ' + e.message);
         }
@@ -45,7 +52,7 @@ export class TqcService implements OnModuleInit {
                 time: String(row.time || ''),
                 building: String(row.building || ''),
                 cell: String(row.cell || ''),
-                model: String(row.model || ''),
+                model: normalizeModelName(row.model),
                 article: String(row.article || ''),
                 orderNo: String(row.orderNo || ''),
                 seq: row.seq ? Number(row.seq) : null,
