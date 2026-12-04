@@ -13,6 +13,7 @@ type NavItem = { name: string; path: string; icon: string; /** other path prefix
 // Users is a tab of Master Data and USPs a column of the Setup CTQ models table; their old URLs redirect there.
 const NAV: NavItem[] = [
     { name: 'Dashboard Monitoring', path: '/admin/dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1' },
+    { name: 'Dashboard Analytics', path: '/admin/analytics', icon: 'M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z' },
     { name: 'Master Data', path: '/admin/master', also: ['/admin/users'], icon: 'M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7M4 7c0-2 1-3 3-3h10c2 0 3 1 3 3M4 7h16M9 11h.01M15 11h.01M9 15h.01M15 15h.01' },
     { name: 'Inspection Report', path: '/admin/inspections', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' },
     { name: 'Setup CTQ', path: '/admin/setup-ctq', also: ['/admin/setup'], icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' },
@@ -171,11 +172,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                                     title={mini ? item.name : undefined}
                                     aria-current={active ? 'page' : undefined}
                                     className={`flex items-center gap-2.5 px-3 py-2 mb-0.5 rounded-md text-[13px] whitespace-nowrap transition-colors ${active
-                                        ? 'bg-navy-900 text-gold-500 font-semibold shadow-[inset_3px_0_0_#F5A623]'
+                                        ? 'bg-white/10 text-white font-semibold'
                                         : 'text-slate-300 hover:bg-white/10 hover:text-white'
                                         }`}
                                 >
-                                    <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                    {/* Only the icon of the open page is gold */}
+                                    <svg className={`w-4 h-4 flex-shrink-0 ${active ? 'text-gold-500' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                                         <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
                                     </svg>
                                     {!mini && <span className="truncate">{item.name}</span>}

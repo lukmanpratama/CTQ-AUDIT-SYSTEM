@@ -1,0 +1,503 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Bar, BarChart, Cell, ComposedChart, CartesianGrid, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { passRateScale, zeroBasedScale } from '../../../lib/chart-scale';
+import { apiClient } from '../../../lib/api-client';
+import { useDataRefresh } from '../../../lib/use-data-refresh';
+import { modelLabel } from '../../../lib/model-label';
+import { formatAxisRate, formatRate } from '../../../lib/format-rate';
+import { formatDate } from '../../../lib/format-date';
+import { CHART_FONT, COLOR, TOOLTIP_STYLE } from '../../../lib/dashboard-theme';
+import { EmptyState, Panel } from '../../../components/dashboard/Panel';
+import { DateInput, FilterSelect } from './DashboardHeader';
+
+type Rank = { name: string; qtyDefect: number; qtyChecking: number; count: number };
+type Trend = { date: string; qtyChecking: number; qtyDefect: number };
+type Overview = {
+    rqc: {
+        summary: { inspections: number; processes: number; defectProcesses: number; qtyChecking: number; qtyDefect: number; capCount: number; iaCount: number; processStatus: { ok: number; ia: number; cap: number } };
+        trend: Trend[];
+        top: Record<'usp' | 'ctq' | 'factory' | 'model' | 'process' | 'area' | 'cell' | 'defect', Rank[]>;
+    };
+    tqc: {
+        summary: { records: number; defectRows: number; qtyChecking: number; qtyDefect: number };
+        trend: Trend[];
+        top: Record<'usp' | 'ctq' | 'model' | 'module' | 'cell' | 'defect', Rank[]>;
+    };
+};
+type Source = 'all' | 'rqc' | 'tqc';
+type Row = Rank & { sources: ('RQC' | 'TQC')[] };
+
+/**
+ * One ranking card. `share`: the rate is the item's defects over everything checked (a USP,
+ * CTQ or defect has no checking of its own); otherwise over the item's own checking.
+ */
+const RANKINGS: { title: string; rqc?: keyof Overview['rqc']['top']; tqc?: keyof Overview['tqc']['top']; share: boolean; note?: string }[] = [
+    { title: 'Top USP', rqc: 'usp', tqc: 'usp', share: true },
+    { title: 'Top CTQ', rqc: 'ctq', tqc: 'ctq', share: true },
+    { title: 'Top Defect', rqc: 'defect', tqc: 'defect', share: true },
+    { title: 'Top Model', rqc: 'model', tqc: 'model', share: false },
+    { title: 'Top Factory', rqc: 'factory', share: false, note: 'RQC' },
+    { title: 'Top Process', rqc: 'process', share: false, note: 'RQC' },
+    { title: 'Top Area / Module', rqc: 'area', tqc: 'module', share: false },
+    { title: 'Top Cell', rqc: 'cell', tqc: 'cell', share: false },
+];
+
+const TOP_N = 10;
+const rate = (defect: number, checking: number) => (checking > 0 ? (defect / checking) * 100 : 0);
+const num = (n: number) => Math.round(n).toLocaleString('id-ID');
+/** A source's rate, or '-' when it checked nothing */
+const srcRate = (defect: number, checking: number, pass = false) =>
+    checking > 0 ? formatRate(pass ? 100 - rate(defect, checking) : rate(defect, checking)) : '-';
+
+function mergeRanks(lists: { list: Rank[]; source: 'RQC' | 'TQC' }[], totalChecking: number | null): Row[] {
+    const map = new Map<string, Row>();
+    for (const { list, source } of lists) {
+        for (const r of list) {
+            const key = r.name.toUpperCase();
+            const row = map.get(key) ?? { name: r.name, qtyDefect: 0, qtyChecking: 0, count: 0, sources: [] };
+            row.qtyDefect += r.qtyDefect;
+            row.qtyChecking += r.qtyChecking;
+            row.count += r.count;
+            if (!row.sources.includes(source)) row.sources.push(source);
+            map.set(key, row);
+        }
+    }
+    const rows = [...map.values()];
+    if (totalChecking !== null) rows.forEach(r => { r.qtyChecking = totalChecking; });
+    return rows.sort((a, b) => b.qtyDefect - a.qtyDefect || rate(b.qtyDefect, b.qtyChecking) - rate(a.qtyDefect, a.qtyChecking) || a.name.localeCompare(b.name));
+}
+
+export function AnalyticsClient() {
+    const [models, setModels] = useState<any[]>([]);
+    const [filters, setFilters] = useState({ modelId: 'All', startDate: '', endDate: '' });
+    const [source, setSource] = useState<Source>('all');
+    const [data, setData] = useState<Overview | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const { refreshKey, isBackgroundRefresh } = useDataRefresh();
+
+    useEffect(() => {
+        apiClient.get<any>('/rqc/filters').then(res => setModels(res?.models || [])).catch(console.error);
+    }, []);
+
+    useEffect(() => {
+        const background = isBackgroundRefresh();
+        let cancelled = false;
+        if (!background) setLoading(true);
+        const q = new URLSearchParams();
+        if (filters.modelId !== 'All') q.append('modelId', filters.modelId);
+        if (filters.startDate) q.append('startDate', filters.startDate);
+        if (filters.endDate) q.append('endDate', filters.endDate);
+        apiClient.get<Overview>(`/analytics/overview?${q.toString()}`)
+            .then(res => { if (!cancelled) { setData(res); setError(''); } })
+            .catch(err => { if (!cancelled) setError(err?.message || 'Gagal memuat data analytics'); })
+            .finally(() => { if (!cancelled) setLoading(false); });
+        return () => { cancelled = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filters, refreshKey]);
+
+    const useRqc = source !== 'tqc';
+    const useTqc = source !== 'rqc';
+
+    const totals = useMemo(() => {
+        if (!data) return null;
+        const r = data.rqc.summary, t = data.tqc.summary;
+        const qtyChecking = (useRqc ? r.qtyChecking : 0) + (useTqc ? t.qtyChecking : 0);
+        const qtyDefect = (useRqc ? r.qtyDefect : 0) + (useTqc ? t.qtyDefect : 0);
+        const defectRate = rate(qtyDefect, qtyChecking);
+        return { qtyChecking, qtyDefect, defectRate, passRate: qtyChecking > 0 ? 100 - defectRate : 0 };
+    }, [data, useRqc, useTqc]);
+
+    const trend = useMemo(() => {
+        if (!data) return [];
+        const map = new Map<string, any>();
+        const put = (list: Trend[], key: 'rqc' | 'tqc') => list.forEach(t => {
+            const row = map.get(t.date) ?? { date: t.date, checking: 0, defect: 0 };
+            row[`${key}DefectRate`] = rate(t.qtyDefect, t.qtyChecking);
+            row.checking += t.qtyChecking;
+            row.defect += t.qtyDefect;
+            map.set(t.date, row);
+        });
+        if (useRqc) put(data.rqc.trend, 'rqc');
+        if (useTqc) put(data.tqc.trend, 'tqc');
+        return [...map.values()]
+            .map(r => ({ ...r, passRate: r.checking > 0 ? 100 - rate(r.defect, r.checking) : null }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+    }, [data, useRqc, useTqc]);
+
+    const rankings = useMemo(() => {
+        if (!data || !totals) return [];
+        return RANKINGS
+            .filter(k => (useRqc && k.rqc) || (useTqc && k.tqc))
+            .map(k => {
+                const lists: { list: Rank[]; source: 'RQC' | 'TQC' }[] = [];
+                if (useRqc && k.rqc) lists.push({ list: data.rqc.top[k.rqc], source: 'RQC' });
+                if (useTqc && k.tqc) lists.push({ list: data.tqc.top[k.tqc], source: 'TQC' });
+                // A share is over everything checked by the sources the card draws from
+                const shareBase = (useRqc && k.rqc ? data.rqc.summary.qtyChecking : 0) + (useTqc && k.tqc ? data.tqc.summary.qtyChecking : 0);
+                return { ...k, rows: mergeRanks(lists, k.share ? shareBase : null) };
+            });
+    }, [data, totals, useRqc, useTqc]);
+
+    const byTitle = (title: string) => rankings.find(k => k.title === title)?.rows ?? [];
+    const donuts = useMemo(() => {
+        if (!data) return [];
+        const list: DonutProps[] = [
+            { title: 'Defect per CTQ', slices: topSlices(byTitle('Top CTQ')), unit: 'defect' },
+            { title: 'Defect per USP', slices: topSlices(byTitle('Top USP')), unit: 'defect' },
+        ];
+        if (source === 'all') list.push({
+            title: 'Defect RQC vs TQC',
+            slices: [
+                { name: 'RQC', value: data.rqc.summary.qtyDefect, color: COLOR.gold },
+                { name: 'TQC', value: data.tqc.summary.qtyDefect, color: COLOR.defect },
+            ],
+            unit: 'defect',
+        });
+        if (source !== 'tqc') {
+            const ps = data.rqc.summary.processStatus;
+            list.push({
+                title: 'Status Process RQC',
+                slices: [
+                    { name: 'OK', value: ps.ok, color: COLOR.pass },
+                    { name: 'Immediate Action', value: ps.ia, color: COLOR.gold },
+                    { name: 'CAP', value: ps.cap, color: COLOR.defect },
+                ],
+                unit: 'process',
+            });
+        }
+        return list;
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [data, rankings, source]);
+
+    const setFilter = (key: string, value: string) => setFilters(prev => ({ ...prev, [key]: value }));
+    const r = data?.rqc.summary;
+    const t = data?.tqc.summary;
+    const noTqc = !!data && useTqc && (t?.records ?? 0) === 0;
+
+    return (
+        <div className="flex-1 min-h-screen">
+            <div className="admin-sticky-head mb-4 flex flex-col gap-4">
+                <div>
+                    <h1 className="admin-page-title">Dashboard Analytics</h1>
+                    <p className="admin-page-subtitle">Analisis kualitas RQC dan TQC: USP, CTQ, factory, model, process dan defect teratas, beserta pass rate dan defect rate</p>
+                </div>
+                <div className="admin-toolbar">
+                    <div className="flex h-9 rounded-md border border-gray-300 bg-white p-0.5 text-xs font-medium" role="group" aria-label="Sumber data">
+                        {([['all', 'RQC + TQC'], ['rqc', 'RQC'], ['tqc', 'TQC']] as [Source, string][]).map(([value, label]) => (
+                            <button
+                                key={value}
+                                type="button"
+                                onClick={() => setSource(value)}
+                                aria-pressed={source === value}
+                                className={`px-3 rounded transition-colors ${source === value ? 'bg-navy-700 text-white' : 'text-gray-600 hover:bg-gray-100'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                    <FilterSelect
+                        label="Model"
+                        value={filters.modelId}
+                        options={[{ value: 'All', label: 'All' }, ...models.map((m: any) => ({ value: m.setupModelId, label: modelLabel(m) }))]}
+                        onChange={(v: string) => setFilter('modelId', v)}
+                    />
+                    <div className="flex items-center gap-2 ml-auto">
+                        <DateInput label="Start" value={filters.startDate} onChange={(e: any) => setFilter('startDate', e.target.value)} />
+                        <span className="text-gray-400">-</span>
+                        <DateInput label="End" value={filters.endDate} onChange={(e: any) => setFilter('endDate', e.target.value)} />
+                    </div>
+                </div>
+            </div>
+
+            {loading ? (
+                <EmptyState className="py-20">Memuat data analytics...</EmptyState>
+            ) : error ? (
+                <EmptyState className="py-20 text-danger">{error}</EmptyState>
+            ) : data && totals && (
+                <div className="flex flex-col gap-3">
+                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
+                        <Kpi label={source === 'tqc' ? 'TQC Records' : 'Total Inspection'}
+                            value={num(source === 'tqc' ? t!.records : r!.inspections)}
+                            sub={source === 'all' ? `TQC ${num(t!.records)} records` : undefined} />
+                        <Kpi label="Qty Checking" value={num(totals.qtyChecking)}
+                            sub={source === 'all' ? `RQC ${num(r!.qtyChecking)} · TQC ${num(t!.qtyChecking)}` : undefined} />
+                        <Kpi label="Qty Defect" value={num(totals.qtyDefect)} tone="defect"
+                            sub={source === 'all' ? `RQC ${num(r!.qtyDefect)} · TQC ${num(t!.qtyDefect)}` : undefined} />
+                        <Kpi label="Pass Rate" value={totals.qtyChecking > 0 ? formatRate(totals.passRate) : '-'} tone="pass"
+                            sub={source === 'all' ? `RQC ${srcRate(r!.qtyDefect, r!.qtyChecking, true)} · TQC ${srcRate(t!.qtyDefect, t!.qtyChecking, true)}` : undefined} />
+                        <Kpi label="Defect Rate" value={totals.qtyChecking > 0 ? formatRate(totals.defectRate) : '-'} tone="defect"
+                            sub={source === 'all' ? `RQC ${srcRate(r!.qtyDefect, r!.qtyChecking)} · TQC ${srcRate(t!.qtyDefect, t!.qtyChecking)}` : undefined} />
+                        {source === 'tqc'
+                            ? <Kpi label="Defect Records" value={num(t!.defectRows)} />
+                            : <Kpi label="CAP / Immediate Action" value={`${num(r!.capCount)} / ${num(r!.iaCount)}`} sub={`${num(r!.defectProcesses)} dari ${num(r!.processes)} process ada defect`} />}
+                    </div>
+
+                    {noTqc && (
+                        <p className="text-xs text-gray-500">Belum ada data TQC pada periode dan model ini.</p>
+                    )}
+
+                    <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${donuts.length > 3 ? 'xl:grid-cols-4' : donuts.length === 3 ? 'xl:grid-cols-3' : ''}`}>
+                        {donuts.map(d => <DonutCard key={d.title} {...d} />)}
+                    </div>
+
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                        <TrendChart title="Pass Rate Harian" data={trend} lines={[{ key: 'passRate', name: 'Pass Rate', color: COLOR.navy }]} />
+                        <TrendChart
+                            title="Defect Rate Harian"
+                            data={trend}
+                            lines={[
+                                ...(useRqc ? [{ key: 'rqcDefectRate', name: 'RQC', color: COLOR.gold }] : []),
+                                ...(useTqc ? [{ key: 'tqcDefectRate', name: 'TQC', color: COLOR.defect }] : []),
+                            ]}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+                        <ParetoChart rows={byTitle('Top Defect')} />
+                        <RateBarChart rankings={rankings.filter(k => !k.share)} />
+                    </div>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4 gap-3">
+                        {rankings.map(k => (
+                            <RankCard key={k.title} title={k.title} note={k.note} rows={k.rows} share={k.share} showSource={source === 'all'} />
+                        ))}
+                    </div>
+                    <p className="text-[11px] text-gray-500">
+                        Defect TQC dihitung hanya untuk baris yang memiliki USP Classification, sama dengan dashboard lainnya. Rate USP, CTQ dan Defect adalah qty defect dibagi seluruh qty checking;
+                        rate Model, Factory, Process, Area dan Cell dibagi qty checking masing-masing.
+                    </p>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** Slices of a category donut: navy / gold family, one per name; past 6 the rest become "Lainnya" */
+const SLICE_COLORS = ['#0E2947', '#F5A623', '#34608F', '#93AECF', '#B47109', '#5C80AE'];
+const OTHER_COLOR = '#D1D5DB';
+type Slice = { name: string; value: number; color: string };
+type DonutProps = { title: string; slices: Slice[]; unit: string };
+
+function topSlices(rows: Row[]): Slice[] {
+    const withDefect = rows.filter(r => r.qtyDefect > 0);
+    const head = withDefect.slice(0, SLICE_COLORS.length).map((r, i) => ({ name: r.name, value: r.qtyDefect, color: SLICE_COLORS[i] }));
+    const rest = withDefect.slice(SLICE_COLORS.length).reduce((sum, r) => sum + r.qtyDefect, 0);
+    return rest > 0 ? [...head, { name: 'Lainnya', value: rest, color: OTHER_COLOR }] : head;
+}
+
+function DonutCard({ title, slices, unit }: DonutProps) {
+    const total = slices.reduce((sum, x) => sum + x.value, 0);
+    return (
+        <Panel title={title}>
+            {total === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
+                <div className="flex flex-col items-center gap-3">
+                    <span className="relative block w-36 h-36 flex-shrink-0">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie data={slices} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="95%" startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={1} isAnimationActive={false}>
+                                    {slices.map(x => <Cell key={x.name} fill={x.color} />)}
+                                </Pie>
+                                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: any, n: any) => [`${num(Number(v))} ${unit} (${formatRate(rate(Number(v), total))})`, n]} />
+                            </PieChart>
+                        </ResponsiveContainer>
+                        <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-lg font-bold tabular-nums text-navy-700">{num(total)}</span>
+                            <span className="text-[10px] text-gray-500">{unit}</span>
+                        </span>
+                    </span>
+                    <ul className="w-full space-y-1 text-xs">
+                        {slices.map(x => (
+                            <li key={x.name} className="flex items-center gap-1.5">
+                                <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: x.color }} />
+                                <span className="truncate text-gray-700" title={x.name}>{x.name}</span>
+                                <span className="ml-auto pl-1 tabular-nums font-semibold text-gray-900">{formatRate(rate(x.value, total))}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+/** Defects from most to least, with the running share: the few that make most of the defects */
+function ParetoChart({ rows }: { rows: Row[] }) {
+    const top = rows.filter(r => r.qtyDefect > 0).slice(0, TOP_N);
+    const total = rows.reduce((sum, r) => sum + r.qtyDefect, 0);
+    let running = 0;
+    const data = top.map(r => {
+        running += r.qtyDefect;
+        return { name: r.name, qtyDefect: r.qtyDefect, cumulative: rate(running, total) };
+    });
+    const countAxis = zeroBasedScale(data.map(d => d.qtyDefect), { intervals: 4, integer: true });
+    return (
+        <Panel title="Pareto Defect">
+            {data.length === 0 ? <EmptyState>Tidak ada defect pada periode ini</EmptyState> : (
+                <div className="h-72">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={data} margin={{ top: 16, right: 8, bottom: 0, left: 0 }}>
+                            <CartesianGrid stroke={COLOR.grid} vertical={false} />
+                            <XAxis dataKey="name" interval={0} angle={-30} textAnchor="end" height={70} tick={{ fontSize: 10, fill: COLOR.label }} stroke={COLOR.axis} />
+                            <YAxis yAxisId="qty" domain={countAxis.domain} ticks={countAxis.ticks} allowDecimals={false} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} stroke={COLOR.axis} width={36} />
+                            <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={formatAxisRate} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} stroke={COLOR.axis} width={48} />
+                            <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: any, n: any) => (n === 'Kumulatif' ? formatRate(Number(v)) : num(Number(v)))} />
+                            <Legend wrapperStyle={{ fontSize: CHART_FONT }} />
+                            <Bar yAxisId="qty" dataKey="qtyDefect" name="Qty Defect" fill={COLOR.navy} radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false}>
+                                <LabelList dataKey="qtyDefect" position="top" style={{ fontSize: 10, fill: COLOR.label }} />
+                            </Bar>
+                            <Line yAxisId="pct" type="linear" dataKey="cumulative" name="Kumulatif" stroke={COLOR.gold} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
+                        </ComposedChart>
+                    </ResponsiveContainer>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+/** Defect rate per model / factory / process / area / cell, one dimension at a time */
+function RateBarChart({ rankings }: { rankings: { title: string; rows: Row[] }[] }) {
+    const [picked, setPicked] = useState('Top Model');
+    const current = rankings.find(k => k.title === picked) ?? rankings[0];
+    const data = (current?.rows ?? [])
+        .filter(r => r.qtyChecking > 0)
+        .map(r => ({ name: r.name, defectRate: rate(r.qtyDefect, r.qtyChecking), qtyDefect: r.qtyDefect, qtyChecking: r.qtyChecking }))
+        .sort((a, b) => b.defectRate - a.defectRate)
+        .slice(0, TOP_N);
+    const axis = zeroBasedScale(data.map(d => d.defectRate), { intervals: 4 });
+    return (
+        <Panel
+            title="Defect Rate per Kategori"
+            action={
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Kategori">
+                    {rankings.map(k => (
+                        <button
+                            key={k.title}
+                            type="button"
+                            onClick={() => setPicked(k.title)}
+                            aria-pressed={current?.title === k.title}
+                            className={`h-7 px-2 rounded text-[11px] font-medium border transition-colors ${current?.title === k.title ? 'bg-navy-700 border-navy-700 text-white' : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-100'}`}
+                        >
+                            {k.title.replace('Top ', '')}
+                        </button>
+                    ))}
+                </div>
+            }
+        >
+            {data.length === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
+                <div style={{ height: Math.max(160, data.length * 30 + 30) }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data} layout="vertical" margin={{ top: 0, right: 56, bottom: 0, left: 0 }}>
+                            <CartesianGrid stroke={COLOR.grid} horizontal={false} />
+                            <XAxis type="number" domain={axis.domain} ticks={axis.ticks} tickFormatter={formatAxisRate} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} stroke={COLOR.axis} />
+                            <YAxis type="category" dataKey="name" width={140} tick={{ fontSize: 11, fill: COLOR.label }} stroke={COLOR.axis} tickFormatter={(v: string) => (v.length > 22 ? `${v.slice(0, 21)}…` : v)} />
+                            <Tooltip
+                                contentStyle={TOOLTIP_STYLE}
+                                formatter={(v: any, _n: any, item: any) => [`${formatRate(Number(v))} (${num(item.payload.qtyDefect)} / ${num(item.payload.qtyChecking)})`, 'Defect Rate']}
+                            />
+                            <Bar dataKey="defectRate" fill={COLOR.defect} radius={[0, 3, 3, 0]} maxBarSize={20} isAnimationActive={false}>
+                                <LabelList dataKey="defectRate" position="right" formatter={(v: any) => formatRate(Number(v))} style={{ fontSize: 11, fill: COLOR.label }} />
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+function TrendChart({ title, data, lines }: { title: string; data: any[]; lines: { key: string; name: string; color: string }[] }) {
+    const isPass = lines.length === 1 && lines[0].key === 'passRate';
+    const values = data.flatMap(d => lines.map(l => d[l.key])).filter((v): v is number => typeof v === 'number');
+    const axis = isPass ? passRateScale(values) : zeroBasedScale(values, { intervals: 4 });
+    return (
+        <Panel title={title}>
+            {data.length === 0 ? <EmptyState>Tidak ada data pada periode ini</EmptyState> : (
+                <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                        <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                            <CartesianGrid stroke={COLOR.grid} vertical={false} />
+                            <XAxis dataKey="date" tickFormatter={(d: string) => formatDate(d)} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} stroke={COLOR.axis} minTickGap={28} />
+                            <YAxis
+                                domain={axis.domain}
+                                ticks={axis.ticks}
+                                tickFormatter={formatAxisRate}
+                                tick={{ fontSize: CHART_FONT, fill: COLOR.label }}
+                                stroke={COLOR.axis}
+                                width={60}
+                            />
+                            <Tooltip contentStyle={TOOLTIP_STYLE} labelFormatter={(d: any) => formatDate(d)} formatter={(v: any) => (v == null ? '-' : formatRate(Number(v)))} />
+                            {lines.length > 1 && <Legend wrapperStyle={{ fontSize: CHART_FONT }} />}
+                            {lines.map(l => (
+                                <Line key={l.key} type="linear" dataKey={l.key} name={l.name} stroke={l.color} strokeWidth={2} dot={data.length <= 31 ? { r: 2 } : false} connectNulls isAnimationActive={false} />
+                            ))}
+                        </LineChart>
+                    </ResponsiveContainer>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+const TONES = { neutral: 'text-navy-700', pass: 'text-success', defect: 'text-danger' };
+
+function Kpi({ label, value, sub, tone = 'neutral' }: { label: string; value: string; sub?: string; tone?: keyof typeof TONES }) {
+    return (
+        <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">{label}</div>
+            <div className={`mt-1 text-2xl font-semibold tabular-nums ${TONES[tone]}`}>{value}</div>
+            {sub && <div className="mt-1 text-[11px] text-gray-500 tabular-nums truncate" title={sub}>{sub}</div>}
+        </div>
+    );
+}
+
+function RankCard({ title, note, rows, share, showSource }: { title: string; note?: string; rows: Row[]; share: boolean; showSource: boolean }) {
+    const top = rows.slice(0, TOP_N);
+    const max = Math.max(...top.map(r => r.qtyDefect), 1);
+    return (
+        <Panel
+            title={title}
+            action={<span className="text-[11px] text-gray-400">{note ? `${note} · ` : ''}{rows.length} item</span>}
+        >
+            {top.length === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
+                <table className="w-full text-xs">
+                    <thead>
+                        <tr className="text-[10px] uppercase tracking-wide text-gray-400">
+                            <th className="w-5 pb-1 text-left font-semibold">#</th>
+                            <th className="pb-1 text-left font-semibold">Nama</th>
+                            <th className="w-12 pb-1 text-right font-semibold">Defect</th>
+                            <th className="w-16 pb-1 text-right font-semibold">{share ? 'Share' : 'Def. Rate'}</th>
+                            {!share && <th className="w-16 pb-1 text-right font-semibold">Pass</th>}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {top.map((row, i) => {
+                            const defectRate = rate(row.qtyDefect, row.qtyChecking);
+                            return (
+                                <tr key={row.name} className="border-t border-gray-100 align-top">
+                                    <td className="py-1.5 text-gray-400 tabular-nums">{i + 1}</td>
+                                    <td className="py-1.5 pr-2">
+                                        <div className="flex items-center gap-1.5 min-w-0">
+                                            <span className="truncate font-medium text-gray-800" title={row.name}>{row.name}</span>
+                                            {showSource && row.sources.map(s => (
+                                                <span key={s} className={`flex-shrink-0 rounded px-1 text-[9px] font-semibold ${s === 'RQC' ? 'bg-gold-100 text-gold-800' : 'bg-red-50 text-red-700'}`}>{s}</span>
+                                            ))}
+                                        </div>
+                                        <div className="mt-1 h-1 rounded-full bg-gray-100">
+                                            <div className="h-1 rounded-full bg-navy-500" style={{ width: `${(row.qtyDefect / max) * 100}%` }} />
+                                        </div>
+                                    </td>
+                                    <td className="py-1.5 text-right font-semibold tabular-nums text-gray-900">{num(row.qtyDefect)}</td>
+                                    <td className="py-1.5 text-right tabular-nums text-danger">{formatRate(defectRate)}</td>
+                                    {!share && <td className="py-1.5 text-right tabular-nums text-success">{row.qtyChecking > 0 ? formatRate(100 - defectRate) : '-'}</td>}
+                                </tr>
+                            );
+                        })}
+                    </tbody>
+                </table>
+            )}
+        </Panel>
+    );
+}
