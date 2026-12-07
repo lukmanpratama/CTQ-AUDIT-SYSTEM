@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { X } from 'lucide-react';
 import { Bar, BarChart, Cell, ComposedChart, CartesianGrid, LabelList, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { passRateScale, zeroBasedScale } from '../../../lib/chart-scale';
 import { apiClient } from '../../../lib/api-client';
@@ -30,18 +31,37 @@ type Source = 'all' | 'rqc' | 'tqc';
 type Row = Rank & { sources: ('RQC' | 'TQC')[] };
 
 /**
- * One ranking card. `share`: the rate is the item's defects over everything checked (a USP,
- * CTQ or defect has no checking of its own); otherwise over the item's own checking.
+ * Drill-down levels, in the order they narrow the data down: model, cell, area, process, defect,
+ * then the rest. A value clicked in a ranking, donut or bar becomes a filter of the whole page (the
+ * API applies them all together); the Model dropdown is the same filter as `model`.
  */
-const RANKINGS: { title: string; rqc?: keyof Overview['rqc']['top']; tqc?: keyof Overview['tqc']['top']; share: boolean; note?: string }[] = [
-    { title: 'Top USP', rqc: 'usp', tqc: 'usp', share: true },
-    { title: 'Top CTQ', rqc: 'ctq', tqc: 'ctq', share: true },
-    { title: 'Top Defect', rqc: 'defect', tqc: 'defect', share: true },
-    { title: 'Top Model', rqc: 'model', tqc: 'model', share: false },
-    { title: 'Top Factory', rqc: 'factory', share: false, note: 'RQC' },
-    { title: 'Top Process', rqc: 'process', share: false, note: 'RQC' },
-    { title: 'Top Area / Module', rqc: 'area', tqc: 'module', share: false },
-    { title: 'Top Cell', rqc: 'cell', tqc: 'cell', share: false },
+type DrillKey = 'model' | 'cell' | 'area' | 'process' | 'defect' | 'factory' | 'ctq' | 'usp';
+const DRILL: { key: DrillKey; label: string }[] = [
+    { key: 'model', label: 'Model' },
+    { key: 'cell', label: 'Cell' },
+    { key: 'area', label: 'Area / Module' },
+    { key: 'process', label: 'Process' },
+    { key: 'defect', label: 'Defect' },
+    { key: 'factory', label: 'Factory' },
+    { key: 'ctq', label: 'CTQ' },
+    { key: 'usp', label: 'USP' },
+];
+const NO_DRILL: Record<DrillKey, string> = { model: '', cell: '', area: '', process: '', defect: '', factory: '', ctq: '', usp: '' };
+type Filters = { modelId: string; startDate: string; endDate: string } & Record<DrillKey, string>;
+
+/**
+ * One ranking card, in drill-down order. `share`: the rate is the item's defects over everything
+ * checked (a USP, CTQ or defect has no checking of its own); otherwise over the item's own checking.
+ */
+const RANKINGS: { title: string; drill: DrillKey; rqc?: keyof Overview['rqc']['top']; tqc?: keyof Overview['tqc']['top']; share: boolean; note?: string }[] = [
+    { title: 'Top Model', drill: 'model', rqc: 'model', tqc: 'model', share: false },
+    { title: 'Top Cell', drill: 'cell', rqc: 'cell', tqc: 'cell', share: false },
+    { title: 'Top Area / Module', drill: 'area', rqc: 'area', tqc: 'module', share: false },
+    { title: 'Top Process', drill: 'process', rqc: 'process', share: false, note: 'RQC' },
+    { title: 'Top Defect', drill: 'defect', rqc: 'defect', tqc: 'defect', share: true },
+    { title: 'Top Factory', drill: 'factory', rqc: 'factory', share: false, note: 'RQC' },
+    { title: 'Top CTQ', drill: 'ctq', rqc: 'ctq', tqc: 'ctq', share: true },
+    { title: 'Top USP', drill: 'usp', rqc: 'usp', tqc: 'usp', share: true },
 ];
 
 const TOP_N = 10;
@@ -71,7 +91,7 @@ function mergeRanks(lists: { list: Rank[]; source: 'RQC' | 'TQC' }[], totalCheck
 
 export function AnalyticsClient() {
     const [models, setModels] = useState<any[]>([]);
-    const [filters, setFilters] = useState({ modelId: 'All', startDate: '', endDate: '' });
+    const [filters, setFilters] = useState<Filters>({ modelId: 'All', startDate: '', endDate: '', ...NO_DRILL });
     const [source, setSource] = useState<Source>('all');
     const [data, setData] = useState<Overview | null>(null);
     const [loading, setLoading] = useState(true);
@@ -93,6 +113,7 @@ export function AnalyticsClient() {
         if (filters.modelId !== 'All') q.append('modelId', filters.modelId);
         if (filters.startDate) q.append('startDate', filters.startDate);
         if (filters.endDate) q.append('endDate', filters.endDate);
+        for (const { key } of DRILL) if (filters[key]) q.append(key, filters[key]);
         apiClient.get<Overview>(`/analytics/overview?${q.toString()}`)
             .then(res => { if (!cancelled) { setData(res); setError(''); } })
             .catch(err => { if (!cancelled) setError(err?.message || 'Gagal memuat data analytics'); })
@@ -116,18 +137,16 @@ export function AnalyticsClient() {
     const trend = useMemo(() => {
         if (!data) return [];
         const map = new Map<string, any>();
+        // One row per day with each source's defect rate and pass rate (no pass rate on a day nothing was checked)
         const put = (list: Trend[], key: 'rqc' | 'tqc') => list.forEach(t => {
-            const row = map.get(t.date) ?? { date: t.date, checking: 0, defect: 0 };
+            const row = map.get(t.date) ?? { date: t.date };
             row[`${key}DefectRate`] = rate(t.qtyDefect, t.qtyChecking);
-            row.checking += t.qtyChecking;
-            row.defect += t.qtyDefect;
+            row[`${key}PassRate`] = t.qtyChecking > 0 ? 100 - rate(t.qtyDefect, t.qtyChecking) : null;
             map.set(t.date, row);
         });
         if (useRqc) put(data.rqc.trend, 'rqc');
         if (useTqc) put(data.tqc.trend, 'tqc');
-        return [...map.values()]
-            .map(r => ({ ...r, passRate: r.checking > 0 ? 100 - rate(r.defect, r.checking) : null }))
-            .sort((a, b) => a.date.localeCompare(b.date));
+        return [...map.values()].sort((a, b) => a.date.localeCompare(b.date));
     }, [data, useRqc, useTqc]);
 
     const rankings = useMemo(() => {
@@ -147,10 +166,9 @@ export function AnalyticsClient() {
     const byTitle = (title: string) => rankings.find(k => k.title === title)?.rows ?? [];
     const donuts = useMemo(() => {
         if (!data) return [];
-        const list: DonutProps[] = [
-            { title: 'Defect per CTQ', slices: topSlices(byTitle('Top CTQ')), unit: 'defect' },
-            { title: 'Defect per USP', slices: topSlices(byTitle('Top USP')), unit: 'defect' },
-        ];
+        const list: DonutProps[] = [{ title: 'Defect per CTQ', slices: topSlices(byTitle('Top CTQ')), unit: 'defect', target: 'ctq' }];
+        // Factory exists in RQC only
+        if (source !== 'tqc') list.push({ title: 'Defect per Factory', slices: topSlices(byTitle('Top Factory')), unit: 'defect', target: 'factory', note: 'RQC' });
         if (source === 'all') list.push({
             title: 'Defect RQC vs TQC',
             slices: [
@@ -158,6 +176,7 @@ export function AnalyticsClient() {
                 { name: 'TQC', value: data.tqc.summary.qtyDefect, color: COLOR.defect },
             ],
             unit: 'defect',
+            target: 'source',
         });
         if (source !== 'tqc') {
             const ps = data.rqc.summary.processStatus;
@@ -175,10 +194,38 @@ export function AnalyticsClient() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [data, rankings, source]);
 
-    const setFilter = (key: string, value: string) => setFilters(prev => ({ ...prev, [key]: value }));
+    // The Model dropdown and a clicked model are one filter: `modelId`, or `model` (a name) for a TQC model Setup CTQ doesn't have
+    const setFilter = (key: 'modelId' | 'startDate' | 'endDate', value: string) =>
+        setFilters(prev => ({ ...prev, [key]: value, ...(key === 'modelId' && { model: '' }) }));
+    const modelPicked = models.find(m => String(m.setupModelId) === filters.modelId);
+    const drillValue = (key: DrillKey) => (key === 'model' ? (filters.modelId !== 'All' ? (modelPicked ? modelLabel(modelPicked) : filters.modelId) : filters.model) : filters[key]);
+    const chips = DRILL.map(d => ({ ...d, value: drillValue(d.key) })).filter(c => c.value);
+    /** Click a value to filter by it, click it again to lift the filter */
+    const drillBy = (key: DrillKey, name: string) => setFilters(prev => {
+        const same = (v: string) => v.toUpperCase() === name.toUpperCase();
+        if (key === 'model') {
+            const m = models.find(x => same(modelLabel(x)));
+            if (m) return { ...prev, model: '', modelId: prev.modelId === String(m.setupModelId) ? 'All' : String(m.setupModelId) };
+            return { ...prev, modelId: 'All', model: same(prev.model) ? '' : name };
+        }
+        return { ...prev, [key]: same(prev[key]) ? '' : name };
+    });
+    const lift = (key: DrillKey) => setFilters(prev => ({ ...prev, [key]: '', ...(key === 'model' && { modelId: 'All' }) }));
+    const liftAll = () => setFilters(prev => ({ ...prev, modelId: 'All', ...NO_DRILL }));
+    const pick = (target: DrillKey | 'source', name: string) => {
+        if (target === 'source') setSource(name === 'RQC' ? 'rqc' : 'tqc');
+        else drillBy(target, name);
+    };
     const r = data?.rqc.summary;
     const t = data?.tqc.summary;
-    const noTqc = !!data && useTqc && (t?.records ?? 0) === 0;
+    // TQC has no factory or process, so with either picked none of it belongs to the selection
+    const tqcSkipped = useTqc && (!!filters.factory || !!filters.process);
+    /** One line per source shown, RQC gold and TQC red in both daily charts */
+    const sourceLines = (metric: 'PassRate' | 'DefectRate') => [
+        ...(useRqc ? [{ key: `rqc${metric}`, name: 'RQC', color: COLOR.gold }] : []),
+        ...(useTqc && !tqcSkipped ? [{ key: `tqc${metric}`, name: 'TQC', color: COLOR.defect }] : []),
+    ];
+    const noTqc = !!data && useTqc && !tqcSkipped && (t?.records ?? 0) === 0;
 
     return (
         <div className="flex-1 min-h-screen">
@@ -213,14 +260,37 @@ export function AnalyticsClient() {
                         <DateInput label="End" value={filters.endDate} onChange={(e: any) => setFilter('endDate', e.target.value)} />
                     </div>
                 </div>
+                {chips.length === 0 ? (
+                    <p className="text-[11px] text-gray-500">Klik irisan donut, batang grafik, atau baris ranking untuk memfilter seluruh dashboard (drill-down).</p>
+                ) : (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Filter aktif">
+                        <span className="font-semibold text-gray-500">Filter aktif:</span>
+                        {chips.map(c => (
+                            <span key={c.key} className="inline-flex max-w-full items-center gap-1 rounded-full bg-navy-700 py-0.5 pl-2.5 pr-1 text-white">
+                                <span className="text-white/70">{c.label}:</span>
+                                <span className="truncate font-medium" title={c.value}>{c.value}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => lift(c.key)}
+                                    aria-label={`Hapus filter ${c.label} ${c.value}`}
+                                    title="Hapus filter"
+                                    className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full hover:bg-white/20"
+                                >
+                                    <X className="h-3 w-3" />
+                                </button>
+                            </span>
+                        ))}
+                        <button type="button" onClick={liftAll} className="ml-1 font-medium text-navy-700 underline underline-offset-2 hover:text-navy-500">Hapus semua</button>
+                    </div>
+                )}
             </div>
 
-            {loading ? (
+            {loading && !data ? (
                 <EmptyState className="py-20">Memuat data analytics...</EmptyState>
             ) : error ? (
                 <EmptyState className="py-20 text-danger">{error}</EmptyState>
             ) : data && totals && (
-                <div className="flex flex-col gap-3">
+                <div className={`flex flex-col gap-3 transition-opacity ${loading ? 'pointer-events-none opacity-60' : ''}`} aria-busy={loading}>
                     <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2">
                         <Kpi label={source === 'tqc' ? 'TQC Records' : 'Total Inspection'}
                             value={num(source === 'tqc' ? t!.records : r!.inspections)}
@@ -239,37 +309,50 @@ export function AnalyticsClient() {
                     </div>
 
                     {noTqc && (
-                        <p className="text-xs text-gray-500">Belum ada data TQC pada periode dan model ini.</p>
+                        <p className="text-xs text-gray-500">Belum ada data TQC pada periode dan filter ini.</p>
+                    )}
+                    {tqcSkipped && (
+                        <p className="text-xs text-gold-800">Factory dan Process hanya ada pada data RQC, jadi data TQC tidak ikut dihitung selama filter itu aktif.</p>
                     )}
 
                     <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3 ${donuts.length > 3 ? 'xl:grid-cols-4' : donuts.length === 3 ? 'xl:grid-cols-3' : ''}`}>
-                        {donuts.map(d => <DonutCard key={d.title} {...d} />)}
+                        {donuts.map(d => (
+                            <DonutCard
+                                key={d.title}
+                                {...d}
+                                active={d.target && d.target !== 'source' ? drillValue(d.target) : ''}
+                                onPick={d.target ? (name => pick(d.target!, name)) : undefined}
+                            />
+                        ))}
                     </div>
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                        <TrendChart title="Pass Rate Harian" data={trend} lines={[{ key: 'passRate', name: 'Pass Rate', color: COLOR.navy }]} />
-                        <TrendChart
-                            title="Defect Rate Harian"
-                            data={trend}
-                            lines={[
-                                ...(useRqc ? [{ key: 'rqcDefectRate', name: 'RQC', color: COLOR.gold }] : []),
-                                ...(useTqc ? [{ key: 'tqcDefectRate', name: 'TQC', color: COLOR.defect }] : []),
-                            ]}
-                        />
+                        <TrendChart title="Pass Rate Harian" variant="pass" data={trend} lines={sourceLines('PassRate')} />
+                        <TrendChart title="Defect Rate Harian" variant="defect" data={trend} lines={sourceLines('DefectRate')} />
                     </div>
 
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
-                        <ParetoChart rows={byTitle('Top Defect')} />
-                        <RateBarChart rankings={rankings.filter(k => !k.share)} />
+                        <ParetoChart rows={byTitle('Top Defect')} onPick={name => drillBy('defect', name)} />
+                        <RateBarChart rankings={rankings.filter(k => !k.share)} onPick={drillBy} />
                     </div>
 
+                    <h2 className="mt-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Ranking: model › cell › area › process › defect</h2>
                     <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-4 gap-3">
                         {rankings.map(k => (
-                            <RankCard key={k.title} title={k.title} note={k.note} rows={k.rows} share={k.share} showSource={source === 'all'} />
+                            <RankCard
+                                key={k.title}
+                                title={k.title}
+                                note={k.note}
+                                rows={k.rows}
+                                share={k.share}
+                                showSource={source === 'all'}
+                                active={drillValue(k.drill)}
+                                onPick={name => drillBy(k.drill, name)}
+                            />
                         ))}
                     </div>
                     <p className="text-[11px] text-gray-500">
-                        Semua defect TQC dihitung. USP TQC diambil dari Setup CTQ TQC, CTQ TQC dari CTQ Type per Defect. Rate USP, CTQ dan Defect adalah qty defect dibagi seluruh qty checking;
+                        Klik baris, irisan atau batang untuk memfilter seluruh halaman; klik lagi atau pakai x pada filter aktif untuk melepasnya. Semua defect TQC dihitung. USP TQC diambil dari Setup CTQ TQC, CTQ TQC dari CTQ Type per Defect. Rate USP, CTQ dan Defect adalah qty defect dibagi seluruh qty checking;
                         rate Model, Factory, Process, Area dan Cell dibagi qty checking masing-masing.
                     </p>
                 </div>
@@ -281,26 +364,33 @@ export function AnalyticsClient() {
 /** Slices of a category donut: navy / gold family, one per name; past 6 the rest become "Lainnya" */
 const SLICE_COLORS = ['#0E2947', '#F5A623', '#34608F', '#93AECF', '#B47109', '#5C80AE'];
 const OTHER_COLOR = '#D1D5DB';
+const OTHER_NAME = 'Lainnya';
 type Slice = { name: string; value: number; color: string };
-type DonutProps = { title: string; slices: Slice[]; unit: string };
+/** `target`: what a click on a slice filters: a drill-down level, or the RQC / TQC source */
+type DonutProps = { title: string; slices: Slice[]; unit: string; note?: string; target?: DrillKey | 'source' };
 
 function topSlices(rows: Row[]): Slice[] {
     const withDefect = rows.filter(r => r.qtyDefect > 0);
     const head = withDefect.slice(0, SLICE_COLORS.length).map((r, i) => ({ name: r.name, value: r.qtyDefect, color: SLICE_COLORS[i] }));
     const rest = withDefect.slice(SLICE_COLORS.length).reduce((sum, r) => sum + r.qtyDefect, 0);
-    return rest > 0 ? [...head, { name: 'Lainnya', value: rest, color: OTHER_COLOR }] : head;
+    return rest > 0 ? [...head, { name: OTHER_NAME, value: rest, color: OTHER_COLOR }] : head;
 }
 
-function DonutCard({ title, slices, unit }: DonutProps) {
+/** A donut with the total in its centre and a legend of shares; slices and legend rows filter the page when `onPick` is given */
+function DonutCard({ title, slices, unit, note, active = '', onPick }: DonutProps & { active?: string; onPick?: (name: string) => void }) {
     const total = slices.reduce((sum, x) => sum + x.value, 0);
+    const pickable = (name: string) => !!onPick && name !== OTHER_NAME;
     return (
-        <Panel title={title}>
+        <Panel title={title} action={note ? <span className="text-[11px] text-gray-400">{note}</span> : undefined}>
             {total === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
                 <div className="flex flex-col items-center gap-3">
-                    <span className="relative block w-36 h-36 flex-shrink-0">
+                    <span className={`relative block w-36 h-36 flex-shrink-0 ${onPick ? '[&_.recharts-sector]:cursor-pointer' : ''}`}>
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
-                                <Pie data={slices} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="95%" startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={1} isAnimationActive={false}>
+                                <Pie
+                                    data={slices} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="95%" startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={1} isAnimationActive={false}
+                                    onClick={(entry: any) => { if (entry?.name && pickable(entry.name)) onPick!(entry.name); }}
+                                >
                                     {slices.map(x => <Cell key={x.name} fill={x.color} />)}
                                 </Pie>
                                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: any, n: any) => [`${num(Number(v))} ${unit} (${formatRate(rate(Number(v), total))})`, n]} />
@@ -311,14 +401,34 @@ function DonutCard({ title, slices, unit }: DonutProps) {
                             <span className="text-[10px] text-gray-500">{unit}</span>
                         </span>
                     </span>
-                    <ul className="w-full space-y-1 text-xs">
-                        {slices.map(x => (
-                            <li key={x.name} className="flex items-center gap-1.5">
-                                <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: x.color }} />
-                                <span className="truncate text-gray-700" title={x.name}>{x.name}</span>
-                                <span className="ml-auto pl-1 tabular-nums font-semibold text-gray-900">{formatRate(rate(x.value, total))}</span>
-                            </li>
-                        ))}
+                    <ul className="w-full space-y-0.5 text-xs">
+                        {slices.map(x => {
+                            const content = (
+                                <>
+                                    <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: x.color }} />
+                                    <span className="truncate text-gray-700" title={x.name}>{x.name}</span>
+                                    <span className="ml-auto pl-1 tabular-nums font-semibold text-gray-900">{formatRate(rate(x.value, total))}</span>
+                                </>
+                            );
+                            const isActive = !!active && x.name.toUpperCase() === active.toUpperCase();
+                            return (
+                                <li key={x.name}>
+                                    {pickable(x.name) ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => onPick!(x.name)}
+                                            aria-pressed={isActive}
+                                            title={isActive ? 'Klik untuk melepas filter' : `Filter dashboard: ${x.name}`}
+                                            className={`flex w-full items-center gap-1.5 rounded px-1 py-0.5 text-left transition-colors hover:bg-gray-100 ${isActive ? 'bg-navy-50 ring-1 ring-navy-200' : ''}`}
+                                        >
+                                            {content}
+                                        </button>
+                                    ) : (
+                                        <div className="flex items-center gap-1.5 px-1 py-0.5">{content}</div>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ul>
                 </div>
             )}
@@ -327,7 +437,7 @@ function DonutCard({ title, slices, unit }: DonutProps) {
 }
 
 /** Defects from most to least, with the running share: the few that make most of the defects */
-function ParetoChart({ rows }: { rows: Row[] }) {
+function ParetoChart({ rows, onPick }: { rows: Row[]; onPick: (name: string) => void }) {
     const top = rows.filter(r => r.qtyDefect > 0).slice(0, TOP_N);
     const total = rows.reduce((sum, r) => sum + r.qtyDefect, 0);
     let running = 0;
@@ -339,7 +449,7 @@ function ParetoChart({ rows }: { rows: Row[] }) {
     return (
         <Panel title="Pareto Defect">
             {data.length === 0 ? <EmptyState>Tidak ada defect pada periode ini</EmptyState> : (
-                <div className="h-72">
+                <div className="h-72 [&_.recharts-bar-rectangle]:cursor-pointer">
                     <ResponsiveContainer width="100%" height="100%">
                         <ComposedChart data={data} margin={{ top: 16, right: 8, bottom: 0, left: 0 }}>
                             <CartesianGrid stroke={COLOR.grid} vertical={false} />
@@ -348,7 +458,7 @@ function ParetoChart({ rows }: { rows: Row[] }) {
                             <YAxis yAxisId="pct" orientation="right" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={formatAxisRate} tick={{ fontSize: CHART_FONT, fill: COLOR.label }} stroke={COLOR.axis} width={48} />
                             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: any, n: any) => (n === 'Kumulatif' ? formatRate(Number(v)) : num(Number(v)))} />
                             <Legend wrapperStyle={{ fontSize: CHART_FONT }} />
-                            <Bar yAxisId="qty" dataKey="qtyDefect" name="Qty Defect" fill={COLOR.navy} radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false}>
+                            <Bar yAxisId="qty" dataKey="qtyDefect" name="Qty Defect" fill={COLOR.navy} radius={[3, 3, 0, 0]} maxBarSize={40} isAnimationActive={false} onClick={(d: any) => { const name = d?.name ?? d?.payload?.name; if (name) onPick(name); }}>
                                 <LabelList dataKey="qtyDefect" position="top" style={{ fontSize: 10, fill: COLOR.label }} />
                             </Bar>
                             <Line yAxisId="pct" type="linear" dataKey="cumulative" name="Kumulatif" stroke={COLOR.gold} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
@@ -361,7 +471,7 @@ function ParetoChart({ rows }: { rows: Row[] }) {
 }
 
 /** Defect rate per model / factory / process / area / cell, one dimension at a time */
-function RateBarChart({ rankings }: { rankings: { title: string; rows: Row[] }[] }) {
+function RateBarChart({ rankings, onPick }: { rankings: { title: string; drill: DrillKey; rows: Row[] }[]; onPick: (key: DrillKey, name: string) => void }) {
     const [picked, setPicked] = useState('Top Model');
     const current = rankings.find(k => k.title === picked) ?? rankings[0];
     const data = (current?.rows ?? [])
@@ -390,7 +500,7 @@ function RateBarChart({ rankings }: { rankings: { title: string; rows: Row[] }[]
             }
         >
             {data.length === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
-                <div style={{ height: Math.max(160, data.length * 30 + 30) }}>
+                <div className="[&_.recharts-bar-rectangle]:cursor-pointer" style={{ height: Math.max(160, data.length * 30 + 30) }}>
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={data} layout="vertical" margin={{ top: 0, right: 56, bottom: 0, left: 0 }}>
                             <CartesianGrid stroke={COLOR.grid} horizontal={false} />
@@ -400,7 +510,10 @@ function RateBarChart({ rankings }: { rankings: { title: string; rows: Row[] }[]
                                 contentStyle={TOOLTIP_STYLE}
                                 formatter={(v: any, _n: any, item: any) => [`${formatRate(Number(v))} (${num(item.payload.qtyDefect)} / ${num(item.payload.qtyChecking)})`, 'Defect Rate']}
                             />
-                            <Bar dataKey="defectRate" fill={COLOR.defect} radius={[0, 3, 3, 0]} maxBarSize={20} isAnimationActive={false}>
+                            <Bar
+                                dataKey="defectRate" fill={COLOR.defect} radius={[0, 3, 3, 0]} maxBarSize={20} isAnimationActive={false}
+                                onClick={(d: any) => { const name = d?.name ?? d?.payload?.name; if (name && current) onPick(current.drill, name); }}
+                            >
                                 <LabelList dataKey="defectRate" position="right" formatter={(v: any) => formatRate(Number(v))} style={{ fontSize: 11, fill: COLOR.label }} />
                             </Bar>
                         </BarChart>
@@ -411,10 +524,10 @@ function RateBarChart({ rankings }: { rankings: { title: string; rows: Row[] }[]
     );
 }
 
-function TrendChart({ title, data, lines }: { title: string; data: any[]; lines: { key: string; name: string; color: string }[] }) {
-    const isPass = lines.length === 1 && lines[0].key === 'passRate';
+/** A daily line per source: the pass rate axis ends at 100%, the defect rate axis starts at 0 */
+function TrendChart({ title, variant, data, lines }: { title: string; variant: 'pass' | 'defect'; data: any[]; lines: { key: string; name: string; color: string }[] }) {
     const values = data.flatMap(d => lines.map(l => d[l.key])).filter((v): v is number => typeof v === 'number');
-    const axis = isPass ? passRateScale(values) : zeroBasedScale(values, { intervals: 4 });
+    const axis = variant === 'pass' ? passRateScale(values) : zeroBasedScale(values, { intervals: 4 });
     return (
         <Panel title={title}>
             {data.length === 0 ? <EmptyState>Tidak ada data pada periode ini</EmptyState> : (
@@ -456,7 +569,9 @@ function Kpi({ label, value, sub, tone = 'neutral' }: { label: string; value: st
     );
 }
 
-function RankCard({ title, note, rows, share, showSource }: { title: string; note?: string; rows: Row[]; share: boolean; showSource: boolean }) {
+function RankCard({ title, note, rows, share, showSource, active, onPick }: {
+    title: string; note?: string; rows: Row[]; share: boolean; showSource: boolean; active: string; onPick: (name: string) => void;
+}) {
     const top = rows.slice(0, TOP_N);
     const max = Math.max(...top.map(r => r.qtyDefect), 1);
     return (
@@ -478,12 +593,24 @@ function RankCard({ title, note, rows, share, showSource }: { title: string; not
                     <tbody>
                         {top.map((row, i) => {
                             const defectRate = rate(row.qtyDefect, row.qtyChecking);
+                            const isActive = !!active && row.name.toUpperCase() === active.toUpperCase();
                             return (
-                                <tr key={row.name} className="border-t border-gray-100 align-top">
-                                    <td className="py-1.5 text-gray-400 tabular-nums">{i + 1}</td>
+                                <tr
+                                    key={row.name}
+                                    onClick={() => onPick(row.name)}
+                                    className={`cursor-pointer border-t border-gray-100 align-top transition-colors hover:bg-gray-50 ${isActive ? 'bg-navy-50' : ''}`}
+                                >
+                                    <td className="py-1.5 pl-1 text-gray-400 tabular-nums">{i + 1}</td>
                                     <td className="py-1.5 pr-2 min-w-0 overflow-hidden">
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                            <span className="truncate font-medium text-gray-800" title={row.name}>{row.name}</span>
+                                            <button
+                                                type="button"
+                                                aria-pressed={isActive}
+                                                title={isActive ? 'Klik untuk melepas filter' : `Filter dashboard: ${row.name}`}
+                                                className="min-w-0 truncate text-left font-medium text-gray-800 focus:outline-none focus-visible:underline"
+                                            >
+                                                {row.name}
+                                            </button>
                                             {showSource && row.sources.map(s => (
                                                 <span key={s} className={`flex-shrink-0 rounded px-1 text-[9px] font-semibold ${s === 'RQC' ? 'bg-gold-100 text-gold-800' : 'bg-red-50 text-red-700'}`}>{s}</span>
                                             ))}
