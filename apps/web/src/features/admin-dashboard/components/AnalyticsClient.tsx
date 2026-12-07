@@ -53,14 +53,14 @@ type Filters = { modelId: string; startDate: string; endDate: string } & Record<
  * One ranking card, in drill-down order. `share`: the rate is the item's defects over everything
  * checked (a USP, CTQ or defect has no checking of its own); otherwise over the item's own checking.
  */
-const RANKINGS: { title: string; drill: DrillKey; rqc?: keyof Overview['rqc']['top']; tqc?: keyof Overview['tqc']['top']; share: boolean; note?: string }[] = [
+const RANKINGS: { title: string; drill: DrillKey; rqc?: keyof Overview['rqc']['top']; tqc?: keyof Overview['tqc']['top']; share: boolean; note?: string; upper?: boolean }[] = [
     { title: 'Top Model', drill: 'model', rqc: 'model', tqc: 'model', share: false },
     { title: 'Top Cell', drill: 'cell', rqc: 'cell', tqc: 'cell', share: false },
     { title: 'Top Area / Module', drill: 'area', rqc: 'area', tqc: 'module', share: false },
     { title: 'Top Process', drill: 'process', rqc: 'process', share: false, note: 'RQC' },
     { title: 'Top Defect', drill: 'defect', rqc: 'defect', tqc: 'defect', share: true },
     { title: 'Top Factory', drill: 'factory', rqc: 'factory', share: false, note: 'RQC' },
-    { title: 'Top CTQ', drill: 'ctq', rqc: 'ctq', tqc: 'ctq', share: true },
+    { title: 'Top CTQ', drill: 'ctq', rqc: 'ctq', tqc: 'ctq', share: true, upper: true },
     { title: 'Top USP', drill: 'usp', rqc: 'usp', tqc: 'usp', share: true },
 ];
 
@@ -71,12 +71,13 @@ const num = (n: number) => Math.round(n).toLocaleString('id-ID');
 const srcRate = (defect: number, checking: number, pass = false) =>
     checking > 0 ? formatRate(pass ? 100 - rate(defect, checking) : rate(defect, checking)) : '-';
 
-function mergeRanks(lists: { list: Rank[]; source: 'RQC' | 'TQC' }[], totalChecking: number | null): Row[] {
+/** `upper`: names in capitals (RQC writes a CTQ "Appearance", TQC "APPEARANCE") */
+function mergeRanks(lists: { list: Rank[]; source: 'RQC' | 'TQC' }[], totalChecking: number | null, upper = false): Row[] {
     const map = new Map<string, Row>();
     for (const { list, source } of lists) {
         for (const r of list) {
             const key = r.name.toUpperCase();
-            const row = map.get(key) ?? { name: r.name, qtyDefect: 0, qtyChecking: 0, count: 0, sources: [] };
+            const row = map.get(key) ?? { name: upper ? key : r.name, qtyDefect: 0, qtyChecking: 0, count: 0, sources: [] };
             row.qtyDefect += r.qtyDefect;
             row.qtyChecking += r.qtyChecking;
             row.count += r.count;
@@ -159,7 +160,7 @@ export function AnalyticsClient() {
                 if (useTqc && k.tqc) lists.push({ list: data.tqc.top[k.tqc], source: 'TQC' });
                 // A share is over everything checked by the sources the card draws from
                 const shareBase = (useRqc && k.rqc ? data.rqc.summary.qtyChecking : 0) + (useTqc && k.tqc ? data.tqc.summary.qtyChecking : 0);
-                return { ...k, rows: mergeRanks(lists, k.share ? shareBase : null) };
+                return { ...k, rows: mergeRanks(lists, k.share ? shareBase : null, k.upper) };
             });
     }, [data, totals, useRqc, useTqc]);
 
@@ -376,24 +377,59 @@ function topSlices(rows: Row[]): Slice[] {
     return rest > 0 ? [...head, { name: OTHER_NAME, value: rest, color: OTHER_COLOR }] : head;
 }
 
+const DONUT_RADIUS = 54;
+
+/**
+ * Label of the hovered slice: a line from the ring to a box above (slice in the upper half) or
+ * below (lower half) the donut, so nothing covers the total in the centre.
+ */
+function sliceCallout(p: any, unit: string, total: number) {
+    const rad = Math.PI / 180;
+    const sin = Math.sin(-p.midAngle * rad);
+    const cos = Math.cos(-p.midAngle * rad);
+    const up = sin < 0;
+    const x0 = p.cx + p.outerRadius * cos, y0 = p.cy + p.outerRadius * sin;
+    const x1 = p.cx + (p.outerRadius + 6) * cos, y1 = p.cy + (p.outerRadius + 6) * sin;
+    const yLine = up ? p.cy - p.outerRadius - 12 : p.cy + p.outerRadius + 12;
+    const name: string = p.name.length > 24 ? `${p.name.slice(0, 23)}…` : p.name;
+    const detail = `${num(p.value)} ${unit} · ${formatRate(rate(p.value, total))}`;
+    const w = Math.min(p.cx * 2 - 4, Math.max(name.length * 6.6, detail.length * 5.6) + 16);
+    const h = 30;
+    const bx = Math.min(Math.max(x1 - w / 2, 2), p.cx * 2 - w - 2);
+    const by = up ? yLine - h : yLine;
+    return (
+        <g pointerEvents="none">
+            <polyline points={`${x0},${y0} ${x1},${y1} ${x1},${yLine}`} fill="none" stroke={COLOR.label} strokeWidth={1} />
+            <circle cx={x0} cy={y0} r={2} fill={COLOR.label} />
+            <rect x={bx} y={by} width={w} height={h} rx={6} fill="#fff" stroke={COLOR.grid} />
+            <text x={bx + w / 2} y={by + 12} textAnchor="middle" fontSize={11} fontWeight={600} fill={COLOR.navy}>{name}</text>
+            <text x={bx + w / 2} y={by + 24} textAnchor="middle" fontSize={10} fill={COLOR.label}>{detail}</text>
+        </g>
+    );
+}
+
 /** A donut with the total in its centre and a legend of shares; slices and legend rows filter the page when `onPick` is given */
 function DonutCard({ title, slices, unit, note, active = '', onPick }: DonutProps & { active?: string; onPick?: (name: string) => void }) {
     const total = slices.reduce((sum, x) => sum + x.value, 0);
+    const [hover, setHover] = useState<number | null>(null);
     const pickable = (name: string) => !!onPick && name !== OTHER_NAME;
     return (
         <Panel title={title} action={note ? <span className="text-[11px] text-gray-400">{note}</span> : undefined}>
             {total === 0 ? <EmptyState>Tidak ada data</EmptyState> : (
                 <div className="flex flex-col items-center gap-3">
-                    <span className={`relative block w-36 h-36 flex-shrink-0 ${onPick ? '[&_.recharts-sector]:cursor-pointer' : ''}`}>
+                    <span className={`relative block h-[168px] w-full flex-shrink-0 [&_svg]:overflow-visible ${onPick ? '[&_.recharts-sector]:cursor-pointer' : ''}`}>
                         <ResponsiveContainer width="100%" height="100%">
                             <PieChart>
                                 <Pie
-                                    data={slices} dataKey="value" nameKey="name" innerRadius="70%" outerRadius="95%" startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={1} isAnimationActive={false}
+                                    data={slices} dataKey="value" nameKey="name" innerRadius={DONUT_RADIUS - 15} outerRadius={DONUT_RADIUS} startAngle={90} endAngle={-270} stroke="#fff" strokeWidth={1} isAnimationActive={false}
+                                    labelLine={false}
+                                    label={(p: any) => (p.index === hover ? sliceCallout(p, unit, total) : <g />)}
+                                    onMouseEnter={(_: any, i: number) => setHover(i)}
+                                    onMouseLeave={() => setHover(null)}
                                     onClick={(entry: any) => { if (entry?.name && pickable(entry.name)) onPick!(entry.name); }}
                                 >
-                                    {slices.map(x => <Cell key={x.name} fill={x.color} />)}
+                                    {slices.map((x, i) => <Cell key={x.name} fill={x.color} fillOpacity={hover === null || hover === i ? 1 : 0.4} />)}
                                 </Pie>
-                                <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: any, n: any) => [`${num(Number(v))} ${unit} (${formatRate(rate(Number(v), total))})`, n]} />
                             </PieChart>
                         </ResponsiveContainer>
                         <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -402,7 +438,7 @@ function DonutCard({ title, slices, unit, note, active = '', onPick }: DonutProp
                         </span>
                     </span>
                     <ul className="w-full space-y-0.5 text-xs">
-                        {slices.map(x => {
+                        {slices.map((x, i) => {
                             const content = (
                                 <>
                                     <span className="h-2.5 w-2.5 flex-shrink-0 rounded-sm" style={{ background: x.color }} />
@@ -412,7 +448,7 @@ function DonutCard({ title, slices, unit, note, active = '', onPick }: DonutProp
                             );
                             const isActive = !!active && x.name.toUpperCase() === active.toUpperCase();
                             return (
-                                <li key={x.name}>
+                                <li key={x.name} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
                                     {pickable(x.name) ? (
                                         <button
                                             type="button"
