@@ -5,7 +5,15 @@ import { MODEL_MATCH_SELECT, modelLabel, normalizeModelName, tqcWhereForModel } 
 import { loadTqcUspLookup } from '../tqc-usp-setup/tqc-usp-setup.service';
 import { isCtqTqcDefect, tqcDayCellChecking } from '../common/tqc-checking';
 
-export type AnalyticsFilters = { startDate?: string; endDate?: string; modelId?: string };
+/**
+ * Drill-down dimensions: a value picked from a ranking, donut or bar on the page. Compared with the
+ * names the rankings return (trimmed, case ignored). Factory and process exist in RQC only, so an
+ * active factory or process filter leaves TQC out; `area` is the RQC area and the TQC module.
+ */
+export const DRILL_KEYS = ['model', 'cell', 'area', 'process', 'defect', 'factory', 'ctq', 'usp'] as const;
+export type DrillKey = typeof DRILL_KEYS[number];
+export type AnalyticsFilters = { startDate?: string; endDate?: string; modelId?: string } & Partial<Record<DrillKey, string>>;
+type Dims = Partial<Record<DrillKey, string>>;
 
 /** One row of a "Top ..." ranking */
 type Rank = { name: string; qtyDefect: number; qtyChecking: number; count: number };
@@ -13,6 +21,18 @@ type Trend = { date: string; qtyChecking: number; qtyDefect: number };
 
 const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 'Unknown');
 const norm = (s: string | null | undefined) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const normKey = (s: string | null | undefined) => norm(s).toUpperCase();
+/** True when no drill value is set for the dimension, or the value is it */
+const matches = (value: string | null | undefined, want: string | undefined) => want === undefined || normKey(value) === want;
+
+function parseDims(filters: AnalyticsFilters): Dims {
+    const dims: Dims = {};
+    for (const k of DRILL_KEYS) {
+        const v = normKey(String(filters[k] ?? '').slice(0, 300));
+        if (v) dims[k] = v;
+    }
+    return dims;
+}
 
 function parseDay(v: string | undefined) {
     if (!v) return undefined;
@@ -60,13 +80,14 @@ export class AnalyticsService {
             if (!/^\d+$/.test(filters.modelId)) throw new BadRequestException('modelId must be a number.');
             modelId = BigInt(filters.modelId);
         }
-        const [rqc, tqc] = await Promise.all([this.rqc(date, modelId), this.tqc(date, modelId)]);
+        const dims = parseDims(filters);
+        const [rqc, tqc] = await Promise.all([this.rqc(date, modelId, dims), this.tqc(date, modelId, dims)]);
         return { rqc, tqc };
     }
 
-    private async rqc(date: Prisma.DateTimeFilter | undefined, modelId: bigint | undefined) {
+    private async rqc(date: Prisma.DateTimeFilter | undefined, modelId: bigint | undefined, dims: Dims) {
         const headerWhere: Prisma.RqcHeaderWhereInput = { ...(date && { date }), ...(modelId !== undefined && { setupModelId: modelId }) };
-        const processes = await this.prisma.rqcProcess.findMany({
+        const all = await this.prisma.rqcProcess.findMany({
             where: { rqcArea: { rqcHeader: headerWhere } },
             select: {
                 qtyChecking: true,
@@ -89,6 +110,16 @@ export class AnalyticsService {
             },
         });
 
+        // Process-level dimensions narrow the processes (and their checking); a defect narrows only
+        // the defects counted, so its rate stays its share of everything checked
+        const processes = all.filter(p => {
+            const h = p.rqcArea.rqcHeader;
+            return matches(modelLabel(h.setupModel), dims.model) && matches(h.cell, dims.cell)
+                && matches(p.rqcArea.setupArea.masterArea.area, dims.area) && matches(p.setupProcess.masterProcess.process, dims.process)
+                && matches(h.factory?.factory, dims.factory) && matches(p.setupProcess.ctq, dims.ctq)
+                && matches(p.setupProcess.masterUsp?.uspName, dims.usp);
+        });
+
         const r = { usp: new Ranker(), ctq: new Ranker(), factory: new Ranker(), model: new Ranker(), process: new Ranker(), area: new Ranker(), cell: new Ranker(), defect: new Ranker() };
         const trend = new Map<string, Trend>();
         const headers = new Set<string>();
@@ -99,7 +130,7 @@ export class AnalyticsService {
         for (const p of processes) {
             const h = p.rqcArea.rqcHeader;
             headers.add(h.rqcHeaderId);
-            const defects = p.rqcInspections.filter(i => i.qtyDefect > 0);
+            const defects = p.rqcInspections.filter(i => i.qtyDefect > 0 && matches(i.masterDefect.defect, dims.defect));
             const defect = defects.reduce((s, i) => s + i.qtyDefect, 0);
             const hasDefect = defects.length > 0 ? 1 : 0;
             qtyChecking += p.qtyChecking;
@@ -140,14 +171,16 @@ export class AnalyticsService {
         };
     }
 
-    private async tqc(date: Prisma.DateTimeFilter | undefined, modelId: bigint | undefined) {
+    private async tqc(date: Prisma.DateTimeFilter | undefined, modelId: bigint | undefined, dims: Dims) {
+        // TQC has no factory or process: nothing of it can belong to one
+        if (dims.factory !== undefined || dims.process !== undefined) return this.emptyTqc();
         const where: Prisma.TqcReportWhereInput = { ...(date && { date }) };
         if (modelId !== undefined) {
             const model = await this.prisma.setupModel.findUnique({ where: { setupModelId: modelId }, select: MODEL_MATCH_SELECT });
             if (!model) return this.emptyTqc();
             Object.assign(where, tqcWhereForModel(model));
         }
-        const [rows, mappings, models, uspOf] = await Promise.all([
+        const [fetched, mappings, models, uspOf] = await Promise.all([
             this.prisma.tqcReport.findMany({
                 where,
                 select: {
@@ -159,7 +192,7 @@ export class AnalyticsService {
             this.prisma.setupModel.findMany({ select: { modelName: true, modelNo: true } }),
             loadTqcUspLookup(this.prisma, modelId),
         ]);
-        if (rows.length === 0) return this.emptyTqc();
+        if (fetched.length === 0) return this.emptyTqc();
 
         const ctqByDefect = new Map(mappings.map(m => [norm(m.defectName).toLowerCase(), m.ctqType]));
         // TQC rows belong to a Setup CTQ model by name; a name shared by several Model Nos is shown as the name
@@ -169,10 +202,18 @@ export class AnalyticsService {
             modelByName.set(k, modelByName.has(k) ? normalizeModelName(m.modelName) : modelLabel(m));
         }
 
-        type Row = typeof rows[number];
+        type Row = typeof fetched[number];
         const cellOf = (t: Row) => norm(t.cell || t.building).toUpperCase() || 'NO-CELL';
         const moduleOf = (t: Row) => norm(t.moduleType).toUpperCase() || 'UNKNOWN';
         const modelOf = (t: Row) => modelByName.get(normalizeModelName(t.model).toUpperCase()) || norm(t.model) || 'UNKNOWN';
+        const ctqOf = (t: Row) => t.ctqType || ctqByDefect.get(norm(t.defectName).toLowerCase());
+        // Model, cell and module narrow the rows (and so the checking). Defect, CTQ and USP are about
+        // a defect only: every row still marks its hour slot as checked, but only matching defects count.
+        const rows = fetched.filter(t => matches(modelOf(t), dims.model) && matches(cellOf(t), dims.cell) && matches(moduleOf(t), dims.area));
+        if (rows.length === 0) return this.emptyTqc();
+        const defectQty = (t: Row) =>
+            isCtqTqcDefect(t) && matches(t.defectName, dims.defect) && matches(ctqOf(t), dims.ctq) && matches(uspOf(t), dims.usp)
+                ? Number(t.qtyDefect) || 0 : 0;
         // Checking qty: 960 per day per cell (per module), adjusted by edited hour slots
         const checkingOf = (subset: Row[]) => {
             const days = tqcDayCellChecking(subset, t => `${day(t.date)}_${moduleOf(t)}_${cellOf(t)}`);
@@ -193,7 +234,7 @@ export class AnalyticsService {
             push(byGroup.cell, keys.cell, t);
             push(byGroup.day, keys.day, t);
             // Every row marks its hour slot as checked; every defect counts
-            const q = isCtqTqcDefect(t) ? Number(t.qtyDefect) || 0 : 0;
+            const q = defectQty(t);
             r.model.add(keys.model, q, 0, q > 0 ? 1 : 0);
             r.module.add(keys.module, q, 0, q > 0 ? 1 : 0);
             r.cell.add(keys.cell, q, 0, q > 0 ? 1 : 0);
@@ -201,7 +242,7 @@ export class AnalyticsService {
             qtyDefect += q;
             defectRows++;
             r.usp.add(uspOf(t), q, 0, 1);
-            r.ctq.add(t.ctqType || ctqByDefect.get(norm(t.defectName).toLowerCase()), q, 0, 1);
+            r.ctq.add(ctqOf(t), q, 0, 1);
             r.defect.add(t.defectName, q, 0, 1);
         }
 
@@ -212,7 +253,7 @@ export class AnalyticsService {
         const trend: Trend[] = [...byGroup.day.entries()].map(([d, subset]) => ({
             date: d,
             qtyChecking: checkingOf(subset),
-            qtyDefect: subset.reduce((s, t) => s + (isCtqTqcDefect(t) ? Number(t.qtyDefect) || 0 : 0), 0),
+            qtyDefect: subset.reduce((s, t) => s + defectQty(t), 0),
         })).sort((a, b) => a.date.localeCompare(b.date));
         // USP, CTQ and defect rates are their share of everything checked
         const share = (list: Rank[]) => list.map(x => ({ ...x, qtyChecking }));
