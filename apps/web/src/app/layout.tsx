@@ -5,6 +5,7 @@ import { RootFooter } from '../components/AppFooter';
 import { CapAlertCenter } from '../components/CapAlertCenter';
 import { OfflineSyncStatus } from '../components/OfflineSyncStatus';
 import { DatePickerOnClick } from '../components/DatePickerOnClick';
+import { PresenceHeartbeat } from '../components/PresenceHeartbeat';
 
 // Browser bar colour on phones, matching the navy of the app icon
 export const viewport: Viewport = {
@@ -44,6 +45,8 @@ export default function RootLayout({
           <OfflineSyncStatus />
           {/* A click anywhere in a date field opens its calendar, not only the icon */}
           <DatePickerOnClick />
+          {/* "Who is using the app" for Dashboard Monitoring */}
+          <PresenceHeartbeat />
         </div>
       </body>
     </html>

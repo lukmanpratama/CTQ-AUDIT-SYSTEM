@@ -9,8 +9,11 @@ import { Observable, tap } from 'rxjs';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { NotificationsService } from '../notifications/notifications.service';
 
-/** Writes that change no records the pages show: logging in, uploading a photo before its record is saved, (un)subscribing to browser notifications. */
-const IGNORED_WRITE_PATHS = ['/api/auth/', '/api/files/upload', '/api/notifications/'];
+/**
+ * Writes that change no records the pages show: logging in, uploading a photo before its record is saved,
+ * (un)subscribing to browser notifications, and the "who is using the app" heartbeat.
+ */
+const IGNORED_WRITE_PATHS = ['/api/auth/', '/api/files/upload', '/api/notifications/', '/api/monitoring/heartbeat'];
 
 @Injectable()
 export class DataVersionService {

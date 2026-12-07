@@ -23,6 +23,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { DataVersionModule } from './data-version/data-version.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { TqcUspSetupModule } from './tqc-usp-setup/tqc-usp-setup.module';
+import { MonitoringModule } from './monitoring/monitoring.module';
 
 @Module({
   imports: [
@@ -77,6 +78,7 @@ import { TqcUspSetupModule } from './tqc-usp-setup/tqc-usp-setup.module';
     // ─────────────────────────────────────────────
     RqcModule,
     AnalyticsModule,
+    MonitoringModule,
 
     // ─────────────────────────────────────────────
     // File Storage (MinIO)
