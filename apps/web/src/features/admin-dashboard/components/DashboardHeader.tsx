@@ -1,78 +1,7 @@
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
-import { modelLabel } from '../../../lib/model-label';
 
-export function DashboardHeader({ filters, filtersOptions, onFilterChange }: any) {
-    return (
-        <div className="flex flex-col gap-4">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center">
-                <div>
-                    <h1 className="admin-page-title">Dashboard Monitoring</h1>
-                    <p className="admin-page-subtitle">
-                        Centralized quality data monitoring to assist with problem identification, performance analysis, and corrective action taking
-                    </p>
-                </div>
-            </div>
-
-            {/* Same toolbar as the other admin pages: one row of h-9 boxes, the five filters of equal width */}
-            <div className="admin-toolbar">
-                <FilterSelect
-                    label="Model"
-                    value={filters.modelId}
-                    options={[{ value: 'All', label: 'All' }, ...(filtersOptions?.models?.map((m: any) => ({ value: m.setupModelId, label: modelLabel(m) })) || [])]}
-                    onChange={(v: any) => onFilterChange('modelId', v)}
-                />
-                <FilterSelect
-                    label="Area"
-                    value={filters.areaId}
-                    options={[
-                        { value: 'All', label: 'All' },
-                        ...(filtersOptions?.areas?.map((a: any) => ({ value: a.areaId, label: a.area })) || []),
-                        { value: 'NOSEW', label: 'NOSEW' },
-                        { value: 'PRINTING', label: 'PRINTING' },
-                        { value: 'EMBOSS', label: 'EMBOSS' },
-                        { value: 'EMBROIDERY', label: 'EMBROIDERY' }
-                    ]}
-                    onChange={(v: any) => onFilterChange('areaId', v)}
-                />
-                <FilterSelect
-                    label="Time"
-                    value={filters.checkingTime}
-                    options={[{ value: 'All', label: 'All' }, ...(filtersOptions?.checkingTimes?.map((t: string) => ({ value: t, label: t })) || [])]}
-                    onChange={(v: any) => onFilterChange('checkingTime', v)}
-                />
-                <FilterSelect
-                    label="Factory"
-                    value={filters.factoryId}
-                    options={[{ value: 'All', label: 'All' }, ...(filtersOptions?.factories?.map((f: any) => ({ value: f.factoryId, label: f.factory })) || [])]}
-                    onChange={(v: any) => onFilterChange('factoryId', v)}
-                />
-                <FilterSelect
-                    label="Cell"
-                    value={filters.cell}
-                    options={[{ value: 'All', label: 'All' }, ...(filtersOptions?.cells?.map((c: string) => ({ value: c, label: c })) || [])]}
-                    onChange={(v: any) => onFilterChange('cell', v)}
-                />
-
-                <div className="flex items-center gap-2 ml-auto">
-                    <DateInput
-                        label="Start"
-                        placeholder="yyyy-mm-dd"
-                        value={filters.startDate}
-                        onChange={(e: any) => onFilterChange('startDate', e.target.value)}
-                    />
-                    <span className="text-gray-400">-</span>
-                    <DateInput
-                        label="End"
-                        placeholder="yyyy-mm-dd"
-                        value={filters.endDate}
-                        onChange={(e: any) => onFilterChange('endDate', e.target.value)}
-                    />
-                </div>
-            </div>
-        </div>
-    );
-}
+// Toolbar fields shared by the dashboards: a labelled dropdown and a date box.
 
 export function FilterSelect({ label, value, options, onChange }: any) {
     return (
