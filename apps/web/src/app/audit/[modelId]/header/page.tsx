@@ -11,6 +11,9 @@ import { OfflineUnavailableError, createHeader, deleteHeader, getHeader, getJson
 // BOTTOM "INCOMING MIDSOLE" has one fixed cell, named after its Setup CTQ area
 const INCOMING_CELL = 'INCOMING BOTTOM';
 
+// PO value for an audit whose PO the inspector does not know; its Master PO row has article "-" and model "-"
+const NO_PO = '-';
+
 // Shared top bar + stepper so the loading state keeps the same layout as the form
 function HeaderPageChrome({ onBack, backLabel, children }: { onBack: () => void; backLabel: string; children: React.ReactNode }) {
     // Inside the admin layout the page fills the content area (cancelling its p-6) so the sidebar stays visible
@@ -239,6 +242,11 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
     // Factory name for an audit kept offline (factoryId is an id, or a name like "BOTTOM 1")
     const factoryNameOf = (id: string) => factories.find(f => String(f.factoryId) === String(id))?.factory || id;
 
+    // article / model / qty shown for an audit kept offline until it is sent ("-" is not in the model's PO list)
+    const poRowOf = (value: string) => value === NO_PO
+        ? { article: '-', model: '-' }
+        : poOptions.find(p => p.po === value);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -247,7 +255,7 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
             return;
         }
 
-        if (poOptions.length > 0 && !poOptions.some(p => p.po === po)) {
+        if (po !== NO_PO && poOptions.length > 0 && !poOptions.some(p => p.po === po)) {
             alert('Please select a valid PO from the list.');
             return;
         }
@@ -284,7 +292,7 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
                 // Offline: the change is kept on this device and sent when the connection is back
                 await updateHeader(editHeaderId, { date, checkingTime, po, factoryId, cell }, {
                     factoryName: factoryNameOf(factoryId),
-                    poRow: poOptions.find(p => p.po === po),
+                    poRow: poRowOf(po),
                 });
                 router.push(sessionUrl(editHeaderId));
             } catch (error) {
@@ -311,7 +319,7 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
             const { rqcHeaderId } = await createHeader(payload, {
                 setupModel: modelInfo ?? undefined,
                 factoryName: factoryNameOf(factoryId),
-                poRow: poOptions.find(p => p.po === po),
+                poRow: poRowOf(po),
             });
             // Navigate to the actual audit session page for this header.
             // Replace (not push) so the browser Back button doesn't reopen an empty "new" form
@@ -334,6 +342,10 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
 
     // Get selected PO data for read-only preview
     const selectedPoData = poOptions.find(p => p.po === po);
+
+    // What is typed in the PO box searches the list; "-" (PO unknown) is a choice, not a search
+    const poQuery = po === NO_PO ? '' : po.trim();
+    const matchingPos = poOptions.filter(p => p.po !== NO_PO && p.po.toLowerCase().includes(poQuery.toLowerCase()));
 
     // Determine Cell options based on selected Factory + Part
     const renderCellOptions = () => {
@@ -426,23 +438,34 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
                                     onFocus={() => setIsPoDropdownOpen(true)}
                                     onBlur={() => setTimeout(() => setIsPoDropdownOpen(false), 200)}
                                 />
-                                {isPoDropdownOpen && poOptions.length > 0 && (
+                                {isPoDropdownOpen && (
                                     <div className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-60 overflow-y-auto">
-                                        {poOptions
-                                            .filter(p => p.po.toLowerCase().includes(po.toLowerCase()))
-                                            .map(p => (
-                                                <div
-                                                    key={p.po}
-                                                    className="px-4 py-3 hover:bg-gray-100 cursor-pointer text-sm font-medium text-gray-800 border-b border-gray-50 last:border-0"
-                                                    onClick={() => {
-                                                        setPo(p.po);
-                                                        setIsPoDropdownOpen(false);
-                                                    }}
-                                                >
-                                                    {p.po}
-                                                </div>
-                                            ))}
-                                        {poOptions.filter(p => p.po.toLowerCase().includes(po.toLowerCase())).length === 0 && (
+                                        {/* "-" = the inspector does not know the PO; pinned on top until a PO number is being searched */}
+                                        {poQuery === '' && (
+                                            <div
+                                                className="px-4 py-3 hover:bg-gray-100 cursor-pointer text-sm font-medium text-gray-800 border-b border-gray-50 flex items-center justify-between"
+                                                onClick={() => {
+                                                    setPo(NO_PO);
+                                                    setIsPoDropdownOpen(false);
+                                                }}
+                                            >
+                                                <span>{NO_PO}</span>
+                                                <span className="text-xs font-normal text-gray-400">PO unknown</span>
+                                            </div>
+                                        )}
+                                        {matchingPos.map(p => (
+                                            <div
+                                                key={p.po}
+                                                className="px-4 py-3 hover:bg-gray-100 cursor-pointer text-sm font-medium text-gray-800 border-b border-gray-50 last:border-0"
+                                                onClick={() => {
+                                                    setPo(p.po);
+                                                    setIsPoDropdownOpen(false);
+                                                }}
+                                            >
+                                                {p.po}
+                                            </div>
+                                        ))}
+                                        {poQuery !== '' && matchingPos.length === 0 && (
                                             <div className="px-4 py-3 text-sm text-gray-500 italic">No PO matches "{po}"</div>
                                         )}
                                     </div>
@@ -453,6 +476,12 @@ function HeaderAuditInner({ params }: { params: Promise<{ modelId: string }> }) 
                                     {hasArticles
                                         ? <>No PO found for the articles of "{modelName}". Ensure Master PO data is updated.</>
                                         : <>No PO found matching the model name "{modelName}". Ensure Master PO data is updated.</>}
+                                    {' '}Select "{NO_PO}" if the PO is not known.
+                                </p>
+                            )}
+                            {po === NO_PO && (
+                                <p className="mt-2 text-sm text-gray-500">
+                                    PO unknown: this audit is saved with PO "{NO_PO}" and no article.
                                 </p>
                             )}
                             {/* Auto-filled Preview Details */}
