@@ -11,6 +11,9 @@ import { TQC_CHECK_PER_DAY, TQC_CHECK_PER_HOUR, isCtqTqcDefect, tqcDayCellChecki
 import { loadTqcUspLookup } from '../tqc-usp-setup/tqc-usp-setup.service';
 import { columnFilterWhere, parseColumnFilters, parseSort, searchWords, type ColumnFilterSel } from '../common/column-filters';
 
+// PO of an audit whose PO the inspector does not know (picked as "-" in the Header Audit form)
+const NO_PO = '-';
+
 // Every TQC defect counts (see isCtqTqcDefect); kept as a name for the places that used to filter
 const hasUspClassification = (tqc: { uspClassification?: string | null }) => isCtqTqcDefect(tqc);
 
@@ -70,15 +73,28 @@ function headerColumnWhere(field: HeaderBaseColumn, sel: ColumnFilterSel) {
 export class RqcService {
     constructor(private prisma: PrismaService, private notifications: NotificationsService) { }
 
-    async createHeader(dto: CreateHeaderDto) {
-        // Resolve PO to snapshot data (to satisfy historical integrity requirement)
-        const poData = await this.prisma.masterPo.findUnique({
-            where: { po: dto.po }
-        });
-
-        if (!poData) {
-            throw new NotFoundException(`PO ${dto.po} not found in master data.`);
+    /**
+     * article / model / qtyOrder snapshot for a PO (to satisfy historical integrity requirement).
+     * NO_PO ("-", the inspector does not know the PO) is a master_po row like any other: the header's
+     * po is a foreign key, so the row is created when a database does not have it yet.
+     */
+    private async resolvePoSnapshot(po: string) {
+        if (po === NO_PO) {
+            // skipDuplicates keeps an existing row as it is, and two first audits at once cannot clash
+            await this.prisma.masterPo.createMany({
+                data: [{ po: NO_PO, article: '-', model: '-', qtyOrder: 0 }],
+                skipDuplicates: true,
+            });
         }
+        const poData = await this.prisma.masterPo.findUnique({ where: { po } });
+        if (!poData) {
+            throw new NotFoundException(`PO ${po} not found in master data.`);
+        }
+        return { article: poData.article, model: poData.model, qtyOrder: poData.qtyOrder };
+    }
+
+    async createHeader(dto: CreateHeaderDto) {
+        const poData = await this.resolvePoSnapshot(dto.po);
 
         // An audit started offline is sent with the id the phone gave it: a second send (retry after a
         // lost response) returns that audit instead of creating a duplicate
@@ -159,10 +175,7 @@ export class RqcService {
 
         // Only re-snapshot PO data when the PO itself changed
         if (dto.po !== existing.po) {
-            const poData = await this.prisma.masterPo.findUnique({ where: { po: dto.po } });
-            if (!poData) {
-                throw new NotFoundException(`PO ${dto.po} not found in master data.`);
-            }
+            const poData = await this.resolvePoSnapshot(dto.po);
             Object.assign(data, {
                 po: dto.po,
                 article: poData.article,
